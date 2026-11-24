@@ -1,0 +1,43 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Codex delegation runs
+.codex-runs/
+
+# Data / artefacts
+data/
+mlruns/
+mlartifacts/
+.env
+
+# Outils / caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Modèles sérialisés (stockés dans MLflow, pas dans git)
+*.pkl
+*.joblib
+
+# Front React
+node_modules/
+frontend/dist/
+
+# Secrets / config locale
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Volumes Docker locaux (MinIO, Postgres, Grafana)
+volumes/

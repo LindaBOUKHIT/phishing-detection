@@ -1,0 +1,16 @@
+[project]
+name = "phishing-detection"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Linda Boukhit", email = "linda.boukhit@esprit.tn" }
+]
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+phishing-detection = "phishing_detection:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"

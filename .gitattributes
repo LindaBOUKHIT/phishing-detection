@@ -1,0 +1,7 @@
+# Fins de ligne LF partout (scripts exécutés dans Docker / Linux)
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pkl binary
