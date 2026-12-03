@@ -41,3 +41,4 @@ frontend/dist/
 
 # Volumes Docker locaux (MinIO, Postgres, Grafana)
 volumes/
+data/raw/
