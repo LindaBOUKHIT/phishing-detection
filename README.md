@@ -175,17 +175,3 @@ phishing-detection/
 | Qualité | uv, ruff, pytest, pre-commit, GitHub Actions |
 | Déploiement | Docker, Docker Compose |
 | Organisation | Scrum (3 sprints), Jira |
-
----
-
-## Équipe
-
-Projet réalisé en équipe de 5, en méthode **Scrum** (3 sprints de 4 jours).
-
-| Membre | Rôle |
-|--------|------|
-| **Linda Boukhit** | Product Owner / Scrum Master · plateforme, CI et intégration |
-| **Nassim Mezzai** | Données et data science : EDA, features, évaluation |
-| **Bachar Ben Slama** | Pipeline d'entraînement et MLflow |
-| **Ababacar Ndiaye** | API d'inférence et PostgreSQL |
-| **Ibrahima Baldé** | Interface React et monitoring |
