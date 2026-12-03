@@ -13,7 +13,7 @@ from . import (
     DatasetValidationError,
     S3Client,
     get_s3_client,
-    load_config,
+    load_data_config,
     parse_sha256,
     read_s3_object,
     sha256_bytes,
@@ -28,7 +28,7 @@ def get_dataset_hash(
     config: DataConfig | None = None,
 ) -> str:
     """Return the validated dataset SHA-256 sidecar for MLflow metadata."""
-    resolved_config = config or load_config()
+    resolved_config = config or load_data_config()
     client = s3_client or get_s3_client(resolved_config)
     raw_key = resolved_config.raw_key or DEFAULT_RAW_KEY
     hash_key = f"{raw_key}.sha256"
@@ -55,14 +55,10 @@ def validate_dataset(
     """Validate schema, missing values, row count, and PhiUSIIL label counts."""
     resolved_config = config or DataConfig()
     missing_columns = [
-        column
-        for column in resolved_config.required_columns
-        if column not in dataframe.columns
+        column for column in resolved_config.required_columns if column not in dataframe.columns
     ]
     if missing_columns:
-        raise DatasetValidationError(
-            f"Colonnes obligatoires absentes: {missing_columns}"
-        )
+        raise DatasetValidationError(f"Colonnes obligatoires absentes: {missing_columns}")
 
     required_frame = dataframe[list(resolved_config.required_columns)]
     if not required_frame.empty:
@@ -74,9 +70,7 @@ def validate_dataset(
             )
 
     row_count = (
-        resolved_config.expected_row_count
-        if expected_row_count is None
-        else expected_row_count
+        resolved_config.expected_row_count if expected_row_count is None else expected_row_count
     )
     if row_count is not None and len(dataframe) != row_count:
         raise DatasetValidationError(
@@ -101,16 +95,11 @@ def validate_dataset(
         else expected_label_counts
     )
     if label_counts is not None:
-        actual_counts = {
-            int(label): int(count) for label, count in labels.value_counts().items()
-        }
-        expected_counts = {
-            int(label): int(count) for label, count in label_counts.items()
-        }
+        actual_counts = {int(label): int(count) for label, count in labels.value_counts().items()}
+        expected_counts = {int(label): int(count) for label, count in label_counts.items()}
         if actual_counts != expected_counts:
             raise DatasetValidationError(
-                f"Répartition des labels invalide: {actual_counts} au lieu de "
-                f"{expected_counts}"
+                f"Répartition des labels invalide: {actual_counts} au lieu de {expected_counts}"
             )
 
 
@@ -119,7 +108,7 @@ def load_dataset(
     config: DataConfig | None = None,
 ) -> pd.DataFrame:
     """Read, authenticate, parse, and validate PhiUSIIL from S3 only."""
-    resolved_config = config or load_config()
+    resolved_config = config or load_data_config()
     client = s3_client or get_s3_client(resolved_config)
     raw_key = resolved_config.raw_key or DEFAULT_RAW_KEY
     csv_payload = read_s3_object(client, resolved_config.bucket, raw_key)
@@ -130,8 +119,7 @@ def load_dataset(
         import pandas as pd
     except ImportError as exc:
         raise DatasetValidationError(
-            "pandas est requis pour charger le DataFrame; installez les "
-            "dépendances du projet"
+            "pandas est requis pour charger le DataFrame; installez les dépendances du projet"
         ) from exc
     try:
         dataframe = pd.read_csv(io.BytesIO(csv_payload), low_memory=False)

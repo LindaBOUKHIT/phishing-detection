@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import io
 
+import pandas as pd
 import pytest
-
-pd = pytest.importorskip("pandas")
 
 from phishing_detection.data import (
     DataConfig,
@@ -53,8 +52,7 @@ def make_client(config: DataConfig, csv_payload: bytes, digest: str) -> FakeS3Cl
 
 def test_load_dataset_reads_only_s3_and_validates_hash() -> None:
     csv_payload = (
-        b"URL,label\nhttps://legitimate.test,1\n"
-        b"https://phishing.test,0\nhttps://another.test,1\n"
+        b"URL,label\nhttps://legitimate.test,1\nhttps://phishing.test,0\nhttps://another.test,1\n"
     )
     config = make_config()
     client = make_client(config, csv_payload, sha256_bytes(csv_payload))
@@ -64,9 +62,7 @@ def test_load_dataset_reads_only_s3_and_validates_hash() -> None:
     assert len(dataframe) == 3
     assert list(dataframe.columns) == ["URL", "label"]
     assert dataframe["label"].value_counts().to_dict() == {1: 2, 0: 1}
-    assert get_dataset_hash(s3_client=client, config=config) == sha256_bytes(
-        csv_payload
-    )
+    assert get_dataset_hash(s3_client=client, config=config) == sha256_bytes(csv_payload)
 
 
 def test_load_dataset_rejects_an_incorrect_hash() -> None:

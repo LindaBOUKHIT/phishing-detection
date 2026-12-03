@@ -5,11 +5,14 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
+
+import yaml
+
+from phishing_detection.config import load_config
 
 DEFAULT_BUCKET = "phishing-data"
 DEFAULT_RAW_KEY = "raw/PhiUSIIL_Phishing_URL_Dataset.csv"
@@ -18,7 +21,6 @@ DEFAULT_TARGET_COLUMN = "label"
 DEFAULT_REQUIRED_COLUMNS = ("URL", "label")
 DEFAULT_S3_ENDPOINT = "http://localhost:9000"
 DEFAULT_S3_REGION = "us-east-1"
-DEFAULT_CONFIG_PATH = Path("config.yaml")
 
 EXPECTED_ROW_COUNT = 235_795
 EXPECTED_LABEL_COUNTS = {1: 134_850, 0: 100_945}
@@ -66,7 +68,7 @@ class DatasetArchiveError(DataPipelineError):
 
 @dataclass(frozen=True, slots=True)
 class DataConfig:
-    """Resolved data settings from C3, with a local fallback for this ticket."""
+    """Resolved data settings from the shared C3 configuration."""
 
     bucket: str = DEFAULT_BUCKET
     raw_key: str = DEFAULT_RAW_KEY
@@ -95,9 +97,7 @@ class DataConfig:
 
         expected_counts = validation.get("expected_label_counts", EXPECTED_LABEL_COUNTS)
         if expected_counts is not None:
-            expected_counts = {
-                int(label): int(count) for label, count in expected_counts.items()
-            }
+            expected_counts = {int(label): int(count) for label, count in expected_counts.items()}
 
         expected_rows = validation.get("expected_row_count", EXPECTED_ROW_COUNT)
         if expected_rows is not None:
@@ -105,9 +105,7 @@ class DataConfig:
 
         max_missing_ratio = float(validation.get("max_missing_ratio", 0.0))
         if not 0.0 <= max_missing_ratio <= 1.0:
-            raise ConfigurationError(
-                "validation.max_missing_ratio doit être compris entre 0 et 1"
-            )
+            raise ConfigurationError("validation.max_missing_ratio doit être compris entre 0 et 1")
 
         return cls(
             bucket=str(data.get("bucket", DEFAULT_BUCKET)),
@@ -123,36 +121,14 @@ class DataConfig:
         )
 
 
-def load_config(config_path: str | Path | None = None) -> DataConfig:
-    """Load C3 from YAML or use the ticket's temporary local fallback."""
-    selected_path = Path(
-        config_path or os.environ.get("PHISHING_CONFIG_PATH", "") or DEFAULT_CONFIG_PATH
-    )
-    if not selected_path.is_file():
-        warnings.warn(
-            f"{selected_path} est absent; utilisation temporaire des valeurs "
-            "C1/C3 par défaut",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-        return DataConfig()
-
+def load_data_config(config_path: str | Path | None = None) -> DataConfig:
+    """Adapt the shared C3 configuration to the ingestion settings."""
     try:
-        import yaml
-    except ImportError as exc:
-        raise ConfigurationError(
-            "PyYAML est requis pour lire config.yaml; installez les dépendances "
-            "du projet"
-        ) from exc
-
-    try:
-        with selected_path.open("r", encoding="utf-8") as config_file:
-            parsed_config = yaml.safe_load(config_file) or {}
-    except (OSError, yaml.YAMLError) as exc:
-        raise ConfigurationError(f"Impossible de lire {selected_path}") from exc
-    if not isinstance(parsed_config, Mapping):
-        raise ConfigurationError("config.yaml doit contenir un mapping YAML")
-    return DataConfig.from_mapping(parsed_config)
+        return DataConfig.from_mapping(load_config(config_path))
+    except FileNotFoundError as exc:
+        raise ConfigurationError("Fichier de configuration C3 introuvable") from exc
+    except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
+        raise ConfigurationError("Configuration C3 invalide ou illisible") from exc
 
 
 def sha256_bytes(payload: bytes) -> str:
@@ -170,12 +146,8 @@ def get_s3_client(config: DataConfig) -> S3Client:
             "boto3 est requis pour accéder à S3; installez les dépendances du projet"
         ) from exc
 
-    endpoint_url = (
-        config.endpoint_url or os.environ.get("S3_ENDPOINT_URL") or DEFAULT_S3_ENDPOINT
-    )
-    region_name = (
-        config.region_name or os.environ.get("AWS_DEFAULT_REGION") or DEFAULT_S3_REGION
-    )
+    endpoint_url = config.endpoint_url or os.environ.get("S3_ENDPOINT_URL") or DEFAULT_S3_ENDPOINT
+    region_name = config.region_name or os.environ.get("AWS_DEFAULT_REGION") or DEFAULT_S3_REGION
     try:
         return boto3.client("s3", endpoint_url=endpoint_url, region_name=region_name)
     except Exception as exc:
@@ -285,7 +257,7 @@ __all__ = [
     "extract_csv_from_archive",
     "get_dataset_hash",
     "get_s3_client",
-    "load_config",
+    "load_data_config",
     "load_dataset",
     "parse_sha256",
     "put_s3_object",

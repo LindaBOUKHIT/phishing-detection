@@ -25,7 +25,7 @@ from . import (
     S3Client,
     S3OperationError,
     get_s3_client,
-    load_config,
+    load_data_config,
     parse_sha256,
     put_s3_object,
     read_s3_object,
@@ -34,8 +34,7 @@ from . import (
 from .loader import validate_dataset
 
 UCI_DATASET_URL = (
-    "https://archive.ics.uci.edu/static/public/967/"
-    "phiusiil%2Bphishing%2Burl%2Bdataset.zip"
+    "https://archive.ics.uci.edu/static/public/967/phiusiil%2Bphishing%2Burl%2Bdataset.zip"
 )
 CSV_FILENAME = "PhiUSIIL_Phishing_URL_Dataset.csv"
 DEFAULT_DOWNLOAD_TIMEOUT = 60.0
@@ -134,9 +133,7 @@ def _report_download_progress(
         progress(f"UCI : {downloaded} octets téléchargés à {speed:.0f} o/s")
         return
     percentage = downloaded / total_size * 100 if total_size else 100.0
-    progress(
-        f"UCI : {downloaded}/{total_size} octets ({percentage:.1f} %) à {speed:.0f} o/s"
-    )
+    progress(f"UCI : {downloaded}/{total_size} octets ({percentage:.1f} %) à {speed:.0f} o/s")
 
 
 def _is_temporary_http_error(error: HTTPError) -> bool:
@@ -157,9 +154,7 @@ def download_dataset(
     if timeout <= 0:
         raise ValueError("timeout doit être strictement positif")
     if not 1 <= max_attempts <= DEFAULT_DOWNLOAD_ATTEMPTS:
-        raise ValueError(
-            f"max_attempts doit être compris entre 1 et {DEFAULT_DOWNLOAD_ATTEMPTS}"
-        )
+        raise ValueError(f"max_attempts doit être compris entre 1 et {DEFAULT_DOWNLOAD_ATTEMPTS}")
     if backoff_base < 0:
         raise ValueError("backoff_base ne peut pas être négatif")
 
@@ -236,9 +231,7 @@ def validate_csv_payload(csv_payload: bytes, config: DataConfig) -> None:
     try:
         import pandas as pd
     except ImportError as exc:
-        raise ConfigurationError(
-            "pandas est requis pour valider le CSV avant l'upload"
-        ) from exc
+        raise ConfigurationError("pandas est requis pour valider le CSV avant l'upload") from exc
 
     try:
         dataframe = pd.read_csv(io.BytesIO(csv_payload), low_memory=False)
@@ -294,9 +287,7 @@ def _put_and_verify(
     put_s3_object(client, bucket, key, payload, content_type)
     stored_payload = read_s3_object(client, bucket, key)
     if stored_payload != payload:
-        raise S3OperationError(
-            f"Vérification échouée après écriture de s3://{bucket}/{key}"
-        )
+        raise S3OperationError(f"Vérification échouée après écriture de s3://{bucket}/{key}")
 
 
 def _restore_pair(
@@ -318,7 +309,7 @@ def upload_csv_payload(
     progress: ProgressCallback | None = None,
 ) -> str:
     """Validate, hash, and safely publish one CSV payload to the C1 keys."""
-    resolved_config = config or load_config()
+    resolved_config = config or load_data_config()
     _report_progress(progress, "Étape 2/5 : validation des lignes et des labels")
     validate_csv_payload(csv_payload, resolved_config)
 
@@ -386,7 +377,7 @@ def upload_dataset(
     progress: ProgressCallback | None = None,
 ) -> str:
     """Validate and upload a local or UCI CSV and its SHA-256 sidecar."""
-    resolved_config = config or load_config()
+    resolved_config = config or load_data_config()
     if csv_path is None:
         _report_progress(progress, "Étape 1/5 : téléchargement du dataset depuis UCI")
         csv_payload = download_dataset(

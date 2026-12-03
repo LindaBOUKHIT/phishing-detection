@@ -12,12 +12,13 @@ from urllib.error import URLError
 import pytest
 
 from phishing_detection.data import (
+    ConfigurationError,
     DataConfig,
     DatasetArchiveError,
     DatasetDownloadError,
     DatasetValidationError,
     S3OperationError,
-    load_config,
+    load_data_config,
     sha256_bytes,
 )
 from phishing_detection.data import upload as upload_module
@@ -71,9 +72,7 @@ def test_download_dataset_extracts_archive_without_opening_dataset_urls() -> Non
     requests: list[str] = []
 
     class Response:
-        headers: ClassVar[dict[str, str]] = {
-            "Content-Length": str(len(make_archive(csv_payload)))
-        }
+        headers: ClassVar[dict[str, str]] = {"Content-Length": str(len(make_archive(csv_payload)))}
 
         def read(self, size: int = -1) -> bytes:
             del size
@@ -216,9 +215,7 @@ def test_upload_dataset_writes_csv_and_hash_sidecar(
 
     assert digest == sha256_bytes(csv_payload)
     assert client.objects[(config.bucket, config.raw_key)] == csv_payload
-    assert client.objects[(config.bucket, f"{config.raw_key}.sha256")] == digest.encode(
-        "ascii"
-    )
+    assert client.objects[(config.bucket, f"{config.raw_key}.sha256")] == digest.encode("ascii")
 
 
 def test_upload_dataset_reads_local_csv_and_reports_progress(tmp_path: Path) -> None:
@@ -260,9 +257,9 @@ def test_upload_csv_payload_restores_previous_pair_after_hash_failure() -> None:
 
     client = FailingHashClient()
     client.objects[(config.bucket, config.raw_key)] = old_payload
-    client.objects[(config.bucket, f"{config.raw_key}.sha256")] = sha256_bytes(
-        old_payload
-    ).encode("ascii")
+    client.objects[(config.bucket, f"{config.raw_key}.sha256")] = sha256_bytes(old_payload).encode(
+        "ascii"
+    )
 
     with pytest.raises(S3OperationError, match="version C1 précédente restaurée"):
         upload_csv_payload(new_payload, s3_client=client, config=config)
@@ -305,24 +302,19 @@ def test_main_accepts_csv_argument(
     assert "progress" in capsys.readouterr().out
 
 
-def test_load_config_reports_missing_config_and_uses_temporary_defaults(
-    tmp_path: Path,
-) -> None:
+def test_load_data_config_rejects_missing_config(tmp_path: Path) -> None:
     missing_path = tmp_path / "missing-config.yaml"
 
-    with pytest.warns(RuntimeWarning, match="absent"):
-        config = load_config(missing_path)
-
-    assert config.bucket == "phishing-data"
-    assert config.raw_key == "raw/PhiUSIIL_Phishing_URL_Dataset.csv"
+    with pytest.raises(ConfigurationError, match="introuvable"):
+        load_data_config(missing_path)
 
 
-def test_load_config_reads_c3_yaml(tmp_path: Path) -> None:
+def test_load_data_config_reads_c3_yaml(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     config_path = tmp_path / "config.yaml"
     config_path.write_text(
         """
 data:
-  bucket: phishing-data
+  bucket: custom-test-bucket
   raw_key: raw/PhiUSIIL_Phishing_URL_Dataset.csv
   target: label
   test_size: 0.2
@@ -350,9 +342,21 @@ monitoring:
         encoding="utf-8",
     )
 
-    config = load_config(config_path)
+    monkeypatch.setenv("CONFIG_PATH", str(tmp_path / "absent.yaml"))
+    config = load_data_config(config_path)
 
-    assert config.bucket == "phishing-data"
+    assert config.bucket == "custom-test-bucket"
     assert config.target == "label"
     assert config.required_columns == ("URL", "label")
     assert config.max_missing_ratio == 0.0
+
+    monkeypatch.setenv("CONFIG_PATH", str(config_path))
+    assert load_data_config() == config
+
+
+def test_load_data_config_rejects_incomplete_yaml(tmp_path: Path) -> None:
+    config_path = tmp_path / "incomplete.yaml"
+    config_path.write_text("data: {}\n", encoding="utf-8")
+
+    with pytest.raises(ConfigurationError, match="invalide"):
+        load_data_config(config_path)
