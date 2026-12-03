@@ -6,7 +6,11 @@ authors = [
     { name = "Linda Boukhit", email = "linda.boukhit@esprit.tn" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "boto3>=1.44.18",
+    "pandas>=3.1.2",
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 phishing-detection = "phishing_detection:main"
@@ -14,3 +18,9 @@ phishing-detection = "phishing_detection:main"
 [build-system]
 requires = ["uv_build>=0.12.23,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
