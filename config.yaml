@@ -1,0 +1,32 @@
+data:
+  bucket: phishing-data
+  raw_key: raw/PhiUSIIL_Phishing_URL_Dataset.csv
+  target: label
+  test_size: 0.2
+  random_state: 42
+
+validation:
+  required_columns: [URL, label]
+  max_missing_ratio: 0.0
+
+cleaning:
+  drop_duplicates: true
+
+model:
+  name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
+  params: {}
+
+threshold:
+  min_accuracy: 0.80
+  min_f1: 0.75
+
+mlflow:
+  experiment: phishing-detection
+  registered_model: phishing-url-classifier
+  champion_alias: champion
+
+inference:
+  phishing_threshold: 0.5        # proba au-dessus de laquelle on répond "phishing"
+
+monitoring:
+  drift_threshold: 0.3           # part de features en dérive qui déclenche l'alerte

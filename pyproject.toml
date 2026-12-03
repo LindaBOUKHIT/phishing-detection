@@ -6,7 +6,9 @@ authors = [
     { name = "Linda Boukhit", email = "linda.boukhit@esprit.tn" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 phishing-detection = "phishing_detection:main"
