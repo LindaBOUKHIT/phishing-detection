@@ -152,9 +152,9 @@ phishing-detection/
 ├── docker-compose.yml       # lance toute la plateforme
 ├── notebooks/               # EDA, baseline, comparaison des modèles
 ├── src/phishing_detection/
-│   ├── features.py          # features URL (partagées entraînement / API)
-│   ├── pipeline/            # validation, nettoyage, preprocessing, entraînement
-│   ├── api/                 # FastAPI : routes, model.py
+│   ├── features.py          # features URL (partagées entraînement / inférence)
+│   ├── training/            # production : validation, nettoyage, preprocessing, entraînement
+│   ├── inference/           # inference service : FastAPI, model.py
 │   └── monitoring/          # calcul de la dérive (Evidently)
 ├── frontend/                # application React (Vite + TypeScript)
 ├── grafana/                 # tableaux de bord et alertes
