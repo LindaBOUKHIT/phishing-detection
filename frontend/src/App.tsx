@@ -1,17 +1,28 @@
 import { useState, type FormEvent } from 'react'
-import { predict } from './api'
+import { ApiError, predict } from './api'
 import type { PredictResponse } from './types'
 import './App.css'
 
 function App() {
   const [url, setUrl] = useState('')
   const [result, setResult] = useState<PredictResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = url.trim()
-    if (!trimmed) return
-    setResult(await predict(trimmed))
+    if (!trimmed || loading) return
+    setLoading(true)
+    setError(null)
+    setResult(null)
+    try {
+      setResult(await predict(trimmed))
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -29,11 +40,21 @@ function App() {
           value={url}
           onChange={(event) => setUrl(event.target.value)}
         />
-        <button type="submit" disabled={!url.trim()}>
-          Analyser
+        <button type="submit" disabled={!url.trim() || loading}>
+          {loading ? 'Analyse…' : 'Analyser'}
         </button>
       </form>
 
+      {loading && (
+        <p className="loading" role="status">
+          <span className="spinner" aria-hidden="true" /> Analyse en cours…
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       {result && <Result result={result} />}
     </main>
   )
@@ -48,7 +69,7 @@ function Result({ result }: { result: PredictResponse }) {
         {Math.round(result.proba_phishing * 100)} % de probabilité de phishing
       </p>
       <p className="meta">
-        {result.url} · modèle v{result.model_version}
+        {result.url} · version du modèle : {result.model_version}
       </p>
     </section>
   )
