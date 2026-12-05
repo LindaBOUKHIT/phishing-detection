@@ -18,30 +18,44 @@ drift.py ── Evidently compare à la référence (features des URLs d'entraî
 ## Lancer en local
 
 1. Copier `.env.example` en `.env` (à la racine) et choisir les mots de passe.
-2. Démarrer PostgreSQL et Grafana :
+2. Sans le dataset sur S3, écrire une référence simulée (dans `data/`) :
    ```
-   docker compose -f monitoring/docker-compose.yml --env-file .env up -d
+   uv run python -m phishing_detection.monitoring.simulate --reference
    ```
-3. Sans l'API ni le dataset sur S3, simuler les données :
+3. Démarrer PostgreSQL, Grafana et le service `drift` (qui relance le calcul toutes les
+   `monitoring.interval_seconds`, 60 s par défaut) :
    ```
-   uv run python -m phishing_detection.monitoring.simulate --reference --predictions 300
+   docker compose -f monitoring/docker-compose.yml --env-file .env up -d --build
    ```
-4. Calculer la dérive :
+4. Sans l'API, simuler des prédictions :
    ```
-   uv run python -m phishing_detection.monitoring.drift
+   uv run python -m phishing_detection.monitoring.simulate --predictions 200
    ```
-   → ouvre `reports/drift_report.html` et remplit la table `drift`.
+   → au calcul suivant : 0 % de dérive, `reports/drift_report.html` mis à jour.
 5. Grafana : http://localhost:3000 (identifiants `GF_SECURITY_ADMIN_*` du `.env`),
-   dossier **Phishing Detection**.
+   dossier **Phishing Detection** : tableau de bord et alerte « Dérive des données détectée ».
 
 Si les ports 5432 ou 3000 sont déjà pris sur votre machine, changez `POSTGRES_PORT` et
 `GRAFANA_PORT` dans `.env` (ex. 5433 et 3001) : le compose et `drift.py` les utilisent.
 
-Pour voir la dérive : ajouter des URLs très différentes puis relancer le calcul.
+### Déclencher l'alerte (démo)
+
 ```
 uv run python -m phishing_detection.monitoring.simulate --predictions 300 --drift
-uv run python -m phishing_detection.monitoring.drift
 ```
+Dans les 2 minutes : le service `drift` mesure 100 % de dérive (logs :
+`docker compose -f monitoring/docker-compose.yml logs drift`), le tableau de bord passe au
+rouge et l'alerte Grafana passe à **Firing**.
+
+Calcul ponctuel, sans le service : `uv run python -m phishing_detection.monitoring.drift`.
+
+### Alerte
+
+Règle provisionnée dans `grafana/provisioning/alerting/drift-alert.yml`, évaluée chaque minute :
+elle se déclenche quand le dernier calcul marque la ligne `dataset` « en dérive ». C'est
+`drift.py` qui en décide avec `monitoring.drift_threshold` : le seuil n'existe qu'à un endroit.
+Aucun canal de notification (e-mail, Slack…) n'est configuré : l'alerte est visible dans Grafana
+(menu Alerting et panneau « Alerte de dérive » du tableau de bord).
 
 ## Réglages (`config.yaml`, section `monitoring`)
 
@@ -53,6 +67,7 @@ uv run python -m phishing_detection.monitoring.drift
 | `reference_sample_size` | URLs du dataset tirées pour la référence |
 | `reference_path` | cache de la référence (`data/`, non versionné) |
 | `report_path` | rapport HTML d'Evidently (`reports/`, non versionné) |
+| `interval_seconds` | fréquence du calcul par le service `drift` (60 s) |
 
 ## Points d'attention
 

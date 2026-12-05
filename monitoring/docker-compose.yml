@@ -1,7 +1,7 @@
-# Monitoring (TICKET-66) : PostgreSQL + Grafana, lançables seuls en attendant le compose
-# complet (TICKET-38). Les deux services seront repris tels quels dans le compose final.
+# Monitoring (TICKET-66, TICKET-76) : PostgreSQL + Grafana + calcul régulier de la dérive,
+# lançables seuls en attendant le compose complet (TICKET-38), qui reprendra ces services.
 #
-#   docker compose -f monitoring/docker-compose.yml --env-file .env up -d
+#   docker compose -f monitoring/docker-compose.yml --env-file .env up -d --build
 #   Grafana : http://localhost:${GRAFANA_PORT:-3000} (identifiants GF_SECURITY_ADMIN_* du .env)
 
 name: phishing-monitoring
@@ -42,6 +42,23 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+
+  # TICKET-76 : calcule la dérive toutes les monitoring.interval_seconds (config.yaml)
+  drift:
+    build:
+      context: ..
+      dockerfile: monitoring/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: ../.env              # identifiants S3 / PostgreSQL
+    environment:
+      POSTGRES_HOST: postgres      # nom du service, port interne du conteneur
+      POSTGRES_PORT: "5432"
+    volumes:
+      - ../data:/app/data          # cache de la référence (évite de relire S3 à chaque fois)
+      - ../reports:/app/reports    # rapport HTML d'Evidently, consultable depuis l'hôte
+    restart: unless-stopped
 
 volumes:
   postgres-data:
