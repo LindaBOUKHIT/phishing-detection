@@ -1,10 +1,21 @@
 
+import logging
 from contextlib import asynccontextmanager
+from itertools import count
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, HttpUrl, Field
+from pydantic import BaseModel, Field
 
-from api.model import load_champion_model, predict_url
+from phishing_detection.inference.model import (
+    load_champion_model,
+    predict_url,
+)
+
+
+logger = logging.getLogger(__name__)
+
+prediction_counter = count(1)
 
 
 # ==========================================
@@ -13,10 +24,19 @@ from api.model import load_champion_model, predict_url
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    model, version = load_champion_model()
+    app.state.model = None
+    app.state.model_version = None
 
-    app.state.model = model
-    app.state.model_version = version
+    try:
+        model, version = load_champion_model()
+
+        app.state.model = model
+        app.state.model_version = version
+
+        logger.info("Modèle champion chargé : version %s", version)
+
+    except Exception:
+        logger.exception("Impossible de charger le modèle champion")
 
     yield
 
@@ -29,22 +49,30 @@ app = FastAPI(
     title="Phishing Detection API",
     description="API de détection des URLs de phishing",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 
 # ==========================================
-# 3. VALIDATION DES DONNÉES AVEC PYDANTIC
+# 3. VALIDATION DES DONNÉES
 # ==========================================
 
 class PredictionRequest(BaseModel):
-    url: HttpUrl
+    url: str = Field(min_length=1, max_length=2048)
+
+
+class Explanation(BaseModel):
+    feature: str
+    message: str
 
 
 class PredictionResponse(BaseModel):
-    label: str
-    proba: float = Field(ge=0.0, le=1.0)
+    prediction_id: int
+    url: str
+    label: Literal["phishing", "legitimate"]
+    proba_phishing: float = Field(ge=0.0, le=1.0)
     model_version: str
+    explanations: list[Explanation] = Field(default_factory=list)
 
 
 # ==========================================
@@ -53,10 +81,16 @@ class PredictionResponse(BaseModel):
 
 @app.get("/health")
 def health(request: Request):
+
+    if request.app.state.model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle indisponible",
+        )
+
     return {
         "status": "ok",
-        "message": "Phishing Detection API is running",
-        "model_version": request.app.state.model_version
+        "model_version": request.app.state.model_version,
     }
 
 
@@ -67,22 +101,36 @@ def health(request: Request):
 @app.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest, app_request: Request):
 
-    try:
-        model = app_request.app.state.model
-
-        result = predict_url(
-            str(request.url),
-            model
+    if not request.url.strip():
+        raise HTTPException(
+            status_code=422,
+            detail="L'URL ne peut pas être vide",
         )
 
+    model = app_request.app.state.model
+
+    if model is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Modèle indisponible",
+        )
+
+    try:
+        result = predict_url(request.url, model)
+
         return PredictionResponse(
+            prediction_id=next(prediction_counter),
+            url=request.url,
             label=result["label"],
-            proba=result["proba"],
-            model_version=app_request.app.state.model_version
+            proba_phishing=result["proba_phishing"],
+            model_version=app_request.app.state.model_version,
+            explanations=[],
         )
 
     except Exception as error:
+        logger.exception("Erreur pendant la prédiction")
+
         raise HTTPException(
             status_code=500,
-            detail=f"Prediction error: {str(error)}"
-        )
+            detail="Erreur pendant la prédiction",
+        ) from error

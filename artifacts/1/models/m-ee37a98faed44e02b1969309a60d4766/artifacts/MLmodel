@@ -1,0 +1,36 @@
+artifact_path: mlflow-artifacts:/1/models/m-ee37a98faed44e02b1969309a60d4766/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.skops
+    predict_fn: predict
+    python_version: 3.12.15
+  sklearn:
+    code: null
+    pickled_model: model.skops
+    serialization_format: skops
+    sklearn_version: 1.9.1
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.18.0
+model_id: m-ee37a98faed44e02b1969309a60d4766
+model_size_bytes: 7356
+model_uuid: m-ee37a98faed44e02b1969309a60d4766
+prompts: null
+run_id: ffb399c9436c449db98e0a8ac44a3a5b
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "long", "name": "url_length", "required": true}, {"type": "long",
+    "name": "num_dots", "required": true}, {"type": "long", "name": "is_https", "required":
+    true}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "int64", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-06 16:18:18.848864'
