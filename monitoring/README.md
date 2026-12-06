@@ -18,10 +18,11 @@ drift.py ── Evidently compare à la référence (features des URLs d'entraî
 ## Lancer en local
 
 1. Copier `.env.example` en `.env` (à la racine) et choisir les mots de passe.
-2. Démarrer PostgreSQL et Grafana :
+2. Démarrer PostgreSQL et Grafana (services du `docker-compose.yml` racine, TICKET-38) :
    ```
-   docker compose -f monitoring/docker-compose.yml --env-file .env up -d
+   docker compose up -d postgres grafana
    ```
+   Grafana lit la même base que celle où l'API écrit les prédictions.
 3. Sans l'API ni le dataset sur S3, simuler les données :
    ```
    uv run python -m phishing_detection.monitoring.simulate --reference --predictions 300
