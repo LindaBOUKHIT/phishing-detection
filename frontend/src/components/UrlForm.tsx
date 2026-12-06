@@ -1,6 +1,11 @@
 import type { FormEvent } from 'react'
 
-const EXAMPLES = ['https://www.google.com', 'http://192.168.0.1/login.php', 'https://amazon-verif.xyz/account']
+// Les 3 URLs du script de démo (docs/demo.md) : légitime, phishing évident, piégeuse.
+const EXAMPLES = [
+  'https://fr.wikipedia.org/wiki/Hameçonnage',
+  'http://paypa1-secure-login.com/verify',
+  'https://www.paypal.com.secure-account-update.info/login',
+]
 
 interface Props {
   url: string
