@@ -54,6 +54,6 @@ app.add_middleware(
 | `src/types.ts` | types de la réponse de l'API (contrat C5) |
 | `src/api.ts` | appel `POST /predict` et traduction des erreurs en messages lisibles |
 | `src/App.tsx` | page principale : état (chargement, erreurs, résultat) |
-| `src/components/` | `Header`, `UrlForm` (champ, exemples, erreur sous le champ), `ResultCard` (verdict, %, jauge) |
+| `src/components/` | `Header`, `UrlForm` (champ, exemples, erreur sous le champ), `ResultCard` (verdict, %, jauge), `Explanations` (« Pourquoi ? », TICKET-73) |
 | `src/validation.ts` | vérifications de l'URL avant l'appel à l'API |
 | `src/index.css` | couleurs de la maquette (variables CSS) |
