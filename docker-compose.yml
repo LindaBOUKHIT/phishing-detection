@@ -99,6 +99,22 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
 
+  drift:
+    build:
+      context: .
+      dockerfile: monitoring/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env                 # identifiants S3 / PostgreSQL
+    environment:
+      POSTGRES_HOST: postgres      # nom du service, port interne du conteneur
+      POSTGRES_PORT: "5432"
+    volumes:
+      - ./data:/app/data           # cache de la référence (évite de relire S3 à chaque fois)
+      - ./reports:/app/reports     # rapport HTML d'Evidently, consultable depuis l'hôte
+    restart: unless-stopped
+
 volumes:
   postgres-data:
   rustfs-data:
