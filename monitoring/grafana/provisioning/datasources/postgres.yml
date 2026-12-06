@@ -13,7 +13,7 @@ datasources:
     jsonData:
       database: ${POSTGRES_DB}
       sslmode: disable
-      postgresVersion: 1700
+      postgresVersion: 1600
       timescaledb: false
     secureJsonData:
       password: ${POSTGRES_PASSWORD}

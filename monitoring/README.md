@@ -22,11 +22,12 @@ drift.py ── Evidently compare à la référence (features des URLs d'entraî
    ```
    uv run python -m phishing_detection.monitoring.simulate --reference
    ```
-3. Démarrer PostgreSQL, Grafana et le service `drift` (qui relance le calcul toutes les
-   `monitoring.interval_seconds`, 60 s par défaut) :
+3. Démarrer PostgreSQL, Grafana et le service `drift` (services du `docker-compose.yml`
+   racine ; `drift` relance le calcul toutes les `monitoring.interval_seconds`, 60 s par défaut) :
    ```
-   docker compose -f monitoring/docker-compose.yml --env-file .env up -d --build
+   docker compose up -d --build postgres grafana drift
    ```
+   Grafana lit la même base que celle où l'API écrit les prédictions.
 4. Sans l'API, simuler des prédictions :
    ```
    uv run python -m phishing_detection.monitoring.simulate --predictions 200
@@ -44,7 +45,7 @@ Si les ports 5432 ou 3000 sont déjà pris sur votre machine, changez `POSTGRES_
 uv run python -m phishing_detection.monitoring.simulate --predictions 300 --drift
 ```
 Dans les 2 minutes : le service `drift` mesure 100 % de dérive (logs :
-`docker compose -f monitoring/docker-compose.yml logs drift`), le tableau de bord passe au
+`docker compose logs drift`), le tableau de bord passe au
 rouge et l'alerte Grafana passe à **Firing**.
 
 Calcul ponctuel, sans le service : `uv run python -m phishing_detection.monitoring.drift`.

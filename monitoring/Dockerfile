@@ -1,5 +1,5 @@
 # Service « drift » (TICKET-76) : relance drift.py à intervalle régulier.
-# Construit depuis la racine du repo (context: .. dans monitoring/docker-compose.yml).
+# Construit depuis la racine du repo (service drift du docker-compose.yml racine).
 FROM python:3.12-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
