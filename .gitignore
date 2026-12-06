@@ -13,7 +13,7 @@ wheels/
 .codex-runs/
 
 # Data / artefacts
-data/
+/data/
 mlruns/
 mlartifacts/
 .env
