@@ -1,4 +1,4 @@
-import type { Label, PredictResponse } from './types'
+import type { HistoryItem, Label, PredictResponse } from './types'
 
 // Adresse de l'API : variable d'environnement VITE_API_URL (voir .env.example).
 export const API_URL: string = (
@@ -18,14 +18,13 @@ export class ApiError extends Error {
   }
 }
 
-/** Appelle `POST /predict` (contrat C5). Lève une ApiError lisible en cas d'échec. */
-export async function predict(url: string): Promise<PredictResponse> {
+/** Envoie une requête à l'API ; lève une ApiError lisible si elle échoue. */
+async function request(path: string, init?: RequestInit): Promise<Response> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/predict`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+    response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch {
@@ -34,10 +33,7 @@ export async function predict(url: string): Promise<PredictResponse> {
       "L'API ne répond pas. Vérifiez qu'elle est lancée, puis réessayez.",
     )
   }
-
-  if (response.ok) {
-    return toPredictResponse(await response.json(), url)
-  }
+  if (response.ok) return response
   if (response.status === 422) {
     throw new ApiError(
       'invalid_url',
@@ -51,6 +47,36 @@ export async function predict(url: string): Promise<PredictResponse> {
     )
   }
   throw new ApiError('server', `Erreur de l'API (code ${response.status}). Réessayez.`)
+}
+
+/** `POST /predict` (contrat C5). */
+export async function predict(url: string): Promise<PredictResponse> {
+  const response = await request('/predict', {
+    method: 'POST',
+    body: JSON.stringify({ url }),
+  })
+  return toPredictResponse(await response.json(), url)
+}
+
+/** `GET /history?limit=N` (contrat C5, TICKET-74) : les dernières prédictions. */
+export async function getHistory(limit = 20): Promise<HistoryItem[]> {
+  const response = await request(`/history?limit=${limit}`)
+  const data: unknown = await response.json()
+  if (!Array.isArray(data)) {
+    throw new ApiError('server', "Réponse de l'API inattendue.")
+  }
+  return data.map((item: Record<string, unknown>) => ({
+    ...toPredictResponse(item, ''),
+    created_at: String(item.created_at ?? ''),
+  }))
+}
+
+/** `POST /feedback` (contrat C5, TICKET-74) : signale si la prédiction était juste. */
+export async function sendFeedback(predictionId: number, correct: boolean): Promise<void> {
+  await request('/feedback', {
+    method: 'POST',
+    body: JSON.stringify({ prediction_id: predictionId, correct }),
+  })
 }
 
 // Accepte aussi l'ancien format de TICKET-45 (`proba` au lieu de `proba_phishing`,

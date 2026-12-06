@@ -1,5 +1,6 @@
 import type { PredictResponse } from '../types'
 import { Explanations } from './Explanations'
+import { FeedbackButton } from './FeedbackButton'
 
 // Même valeur que inference.phishing_threshold dans config.yaml (C3).
 const PHISHING_THRESHOLD = 0.5
@@ -50,6 +51,9 @@ export function ResultCard({ result }: { result: PredictResponse }) {
           {result.prediction_id !== null && ` · prédiction n° ${result.prediction_id}`}
         </span>
       </p>
+
+      {/* Sans identifiant (API d'avant TICKET-74), rien à signaler. */}
+      {result.prediction_id !== null && <FeedbackButton predictionId={result.prediction_id} />}
     </section>
   )
 }

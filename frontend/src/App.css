@@ -395,6 +395,172 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* ---------- Onglets (TICKET-75) ---------- */
+.tabs {
+  display: flex;
+  align-self: stretch;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  color: #aab4cc;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.tabs a:hover {
+  color: #fff;
+}
+
+.tabs a[aria-current='page'] {
+  color: #fff;
+  font-weight: 600;
+  border-bottom-color: #fff;
+}
+
+/* ---------- Boutons secondaires ---------- */
+.secondary {
+  padding: 10px 18px;
+  font: inherit;
+  color: var(--navy);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--navy);
+}
+
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- Feedback (TICKET-75) ---------- */
+.feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-top: 16px;
+}
+
+.feedback-error {
+  margin: 8px 0 0;
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+.feedback-sent {
+  margin: 16px 0 0;
+  color: var(--green);
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ---------- Historique (TICKET-75) ---------- */
+.history-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-title {
+  text-align: left;
+}
+
+.subtitle.left {
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.history {
+  width: 100%;
+  background: #fff;
+  border: 2px solid var(--card-border);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.history.skeleton {
+  display: block;
+  height: 320px;
+  background: linear-gradient(90deg, #fff 30%, #f0f2f6 50%, #fff 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+.history[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.history th {
+  padding: 16px;
+  color: var(--muted-light);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--card-border);
+}
+
+.history th:first-child {
+  width: 46%;
+}
+
+.history td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f0f2f6;
+}
+
+.history tr:last-child td {
+  border-bottom: none;
+}
+
+.history-url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-date {
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.badge.phishing {
+  color: var(--red);
+  background: var(--red-light);
+}
+
+.badge.legitimate {
+  color: var(--green);
+  background: var(--green-light);
+}
+
+.history-empty {
+  padding: 48px 16px;
+  color: var(--muted-light);
+  text-align: center;
+  background: #fff;
+  border: 2px dashed var(--card-border);
+  border-radius: 12px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -453,5 +619,65 @@ h1 {
 
   .percent {
     font-size: 2rem;
+  }
+
+  .header-inner {
+    gap: 8px;
+  }
+
+  .brand {
+    font-size: 1rem;
+  }
+
+  .tabs {
+    gap: 14px;
+    font-size: 0.9rem;
+  }
+
+  .feedback {
+    align-items: stretch;
+  }
+
+  /* Historique : le tableau devient une liste de cartes. */
+  .history,
+  .history tbody,
+  .history tr,
+  .history td {
+    display: block;
+  }
+
+  .history {
+    background: none;
+    border: none;
+  }
+
+  .history thead {
+    display: none;
+  }
+
+  .history tr {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 6px 12px;
+    margin-bottom: 10px;
+    padding: 14px 16px;
+    background: #fff;
+    border: 2px solid var(--card-border);
+    border-radius: 10px;
+  }
+
+  .history td {
+    padding: 0;
+    border: none;
+  }
+
+  .history .history-url {
+    grid-column: 1 / -1;
+  }
+
+  .history-date {
+    justify-self: end;
+    font-size: 0.85rem;
   }
 }

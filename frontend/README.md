@@ -52,8 +52,9 @@ app.add_middleware(
 | Fichier | Rôle |
 |---------|------|
 | `src/types.ts` | types de la réponse de l'API (contrat C5) |
-| `src/api.ts` | appel `POST /predict` et traduction des erreurs en messages lisibles |
-| `src/App.tsx` | page principale : état (chargement, erreurs, résultat) |
-| `src/components/` | `Header`, `UrlForm` (champ, exemples, erreur sous le champ), `ResultCard` (verdict, %, jauge), `Explanations` (« Pourquoi ? », TICKET-73) |
+| `src/api.ts` | appels `POST /predict`, `GET /history`, `POST /feedback` et traduction des erreurs en messages lisibles |
+| `src/App.tsx` | onglets : `#/` (Analyser) et `#/historique` |
+| `src/pages/` | `AnalyzePage` (formulaire + résultat), `HistoryPage` (20 dernières analyses, TICKET-75) |
+| `src/components/` | `Header` (onglets), `UrlForm` (champ, exemples, erreur sous le champ), `ResultCard` (verdict, %, jauge), `Explanations` (« Pourquoi ? », TICKET-73), `FeedbackButton` (« Le modèle s'est trompé », TICKET-75) |
 | `src/validation.ts` | vérifications de l'URL avant l'appel à l'API |
 | `src/index.css` | couleurs de la maquette (variables CSS) |
