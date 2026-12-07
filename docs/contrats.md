@@ -70,7 +70,77 @@ FEATURE_NAMES: list[str]  # ordre fixe des features, utilisé par le pipeline et
 | `num_dots` | int | nombre de points |
 | `is_https` | int (0/1) | l'URL commence par `https://` |
 
-**Version 1 (sprint 2, TICKET-54)** : liste définitive choisie par Nassim après l'EDA (TICKET-53).
+**Version 1 (sprint 2, TICKET-54)** :
+Selection multisource du TICKET-53.
+A relire par Bachar et Ababacar.
+
+Ordre exact de `FEATURE_NAMES` v1 (13 features) :
+
+```python
+FEATURE_NAMES = [
+    "url_length",
+    "num_dots",
+    "is_https",
+    "num_subdomains",
+    "tld_length",
+    "tld_is_com",
+    "tld_is_two_letters",
+    "query_length",
+    "num_hyphens",
+    "num_digits",
+    "special_char_ratio",
+    "url_entropy",
+    "num_suspicious_words",
+]
+```
+
+| Feature | Type | Définition | Justification |
+|---|---|---|---|
+| `url_length` | int | len(URL brute) | Une longueur inhabituelle peut masquer la destination. |
+| `num_dots` | int | Nombre de points dans URL brute | Les points peuvent signaler une structure complexe. |
+| `is_https` | int (0/1) | URL brute commence exactement par https:// | Le protocole peut distinguer des modes de diffusion sans garantir la légitimité. |
+| `num_subdomains` | int | Nombre de labels de sous-domaines PSL, www compris ; repli max(labels-2,0) | Les sous-domaines peuvent imiter une autre identité. |
+| `tld_length` | int | Longueur du dernier label DNS si hôte non-IP avec point | La structure de l’extension peut apporter un signal lexical. |
+| `tld_is_com` | int (0/1) | Dernier label DNS égal à com | Une catégorie TLD fixe peut distinguer les distributions sans fréquence apprise. |
+| `tld_is_two_letters` | int (0/1) | Dernier label DNS constitué de deux lettres ASCII | Les extensions de deux lettres peuvent refléter des distributions différentes. |
+| `query_length` | int | Longueur de urlsplit.query (0 si parsing échoué) | Les paramètres longs peuvent transporter des identifiants. |
+| `num_hyphens` | int | Nombre de tirets dans URL brute | Les tirets permettent de combiner des mots ressemblant à des marques. |
+| `num_digits` | int | Nombre de caractères Unicode isdigit() | Les chiffres peuvent caractériser les identifiants et domaines générés. |
+| `special_char_ratio` | float | num_special_chars / max(len(URL),1) | La densité de caractères spéciaux normalise la complexité. |
+| `url_entropy` | float | Entropie de Shannon -somme(p*log2(p)) sur URL brute ; 0 si vide | Une chaîne atypiquement aléatoire peut indiquer une génération automatique. |
+| `num_suspicious_words` | int | Nombre de mots distincts de la liste fixe présents dans URL.casefold() | Le vocabulaire peut évoquer une demande de connexion ou de paiement. |
+
+**Conventions communes v1 :**
+- URL brute non modifiée pour les comptages ; `is_https` sensible à la casse, comme v0.
+- Parsing par `urllib.parse.urlsplit` ; ajouter `//` uniquement au parsing si pas de schéma `...://` ni de `//` initial. Hôte en minuscules sans point terminal ; les mesures d’hôte sont nulles si absent/invalide. Hôte DNS validé après IDNA, labels ASCII alphanumériques/tirets sans tiret initial/final. Port invalide : 0. Parsing impossible : chemin et requête vides. Les mesures lexicales restent calculables.
+- Sous-domaines et groupement : snapshot hors ligne de `tldextract` 5.4.0, suffixes privés inclus (`suffix_list_urls=()`, `cache_dir=None`, `fallback_to_snapshot=True`, `include_psl_private_domains=True`). Suffixe inconnu : deux derniers labels pour le groupe, max(labels-2,0) sous-domaines. IP littérale via `ipaddress` : aucun sous-domaine ni TLD. TLD = dernier label DNS IDNA, pas le suffixe public entier.
+- Comptage Unicode Python ; ratios sur max(longueur URL brute,1). Aucun décodage des séquences %HH. Toutes les valeurs numériques sont finies ; ordre et clés fixes.
+- Liste des mots suspects (si retenue) : `login`, `signin`, `verify`, `secure`, `account`, `update`, `password`, `confirm`, `wallet`, `payment`, `support`, `bank`.
+- Exclusions maintenues : HTML/réseau, identifiant, `Domain`/`TLD` bruts, statistiques précalculées `URLSimilarityIndex`, `TLDLegitimateProb`, `URLCharProb`, et `CharContinuationRate` (convention non validée).
+
+**Resultats exploratoires :**
+- Notebook 02 : reference PhiUSIIL et identification du biais.
+- Notebook 03 : correction du biais avec quatre sources.
+- Configuration C : PhiUSIIL, ISCX, LegitPhish et OWS.
+- 377088 URL uniques ; aucune fuite de groupe detectee.
+- Selection parmi 29 candidates : 13 features retenues.
+- Macro-F1 pondere : 0.85811.
+- ROC-AUC ponderee : 0.94031.
+- Rappel phishing : 0.84207.
+- Taux de faux positifs pondere : 0.12578.
+- Test reserve : 73725 URL, non evaluees.
+
+**Limites :**
+- Biais de provenance et de periode encore possibles.
+- Selection effectuee sur la validation.
+- Labels externes et licences a confirmer.
+- Evaluation externe recente requise au TICKET-79.
+
+**Reproductibilite :**
+- Seed : 42
+- SHA-256 des partitions : 22abece4c19a0b983e17f2a016f8fa8dab9d9c504dbbeb85430f5e41abb4cd13
+- tldextract : 5.4.0
+- Reproduire les partitions au TICKET-56.
 
 **Colonnes du dataset exclues** (calculées à partir du **contenu HTML** de la page, donc indisponibles
 quand l'API reçoit une simple URL) : `LineOfCode`, `LargestLineLength`, `HasTitle`, `Title`,
