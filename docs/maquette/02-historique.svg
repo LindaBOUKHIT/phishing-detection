@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <title>Maquette écran 2 : historique</title>
+  <rect width="1280" height="900" fill="#f4f6fa"/>
+
+  <!-- Barre du haut -->
+  <rect width="1280" height="64" fill="#1f2a44"/>
+  <circle cx="44" cy="32" r="14" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <path d="M38 32 l5 5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <text x="70" y="39" fill="#ffffff" font-size="20" font-weight="600">Phishing Detection</text>
+  <text x="1000" y="39" fill="#aab4cc" font-size="16">Analyser</text>
+  <text x="1100" y="39" fill="#ffffff" font-size="16" font-weight="600">Historique</text>
+  <rect x="1096" y="50" width="86" height="3" fill="#ffffff"/>
+
+  <text x="140" y="130" fill="#1f2a44" font-size="30" font-weight="700">Historique</text>
+  <text x="140" y="160" fill="#5b6478" font-size="16">Les 20 dernières URLs analysées (GET /history).</text>
+  <rect x="1020" y="108" width="120" height="40" rx="8" fill="#ffffff" stroke="#c5cbd8" stroke-width="2"/>
+  <text x="1080" y="134" text-anchor="middle" fill="#1f2a44" font-size="15">↻  Actualiser</text>
+
+  <!-- Tableau -->
+  <rect x="140" y="186" width="1000" height="620" rx="12" fill="#ffffff" stroke="#e1e5ee" stroke-width="2"/>
+  <g font-size="14" fill="#8a92a6" font-weight="600">
+    <text x="170" y="224">URL</text>
+    <text x="680" y="224">VERDICT</text>
+    <text x="830" y="224">PROBA PHISHING</text>
+    <text x="990" y="224">DATE</text>
+  </g>
+  <line x1="140" y1="242" x2="1140" y2="242" stroke="#e1e5ee" stroke-width="2"/>
+
+  <g font-size="15" fill="#1f2a44">
+    <!-- ligne 1 -->
+    <text x="170" y="282">http://paypa1-secure-login.com/verify</text>
+    <rect x="680" y="264" width="96" height="26" rx="13" fill="#fdecec"/><text x="728" y="282" text-anchor="middle" fill="#d93a3a" font-size="13" font-weight="600">Phishing</text>
+    <text x="830" y="282">93 %</text>
+    <text x="990" y="282" fill="#5b6478">04/12 21:08</text>
+    <line x1="160" y1="306" x2="1120" y2="306" stroke="#f0f2f6"/>
+    <!-- ligne 2 -->
+    <text x="170" y="342">https://www.google.com</text>
+    <rect x="680" y="324" width="96" height="26" rx="13" fill="#e6f6ec"/><text x="728" y="342" text-anchor="middle" fill="#1f9d55" font-size="13" font-weight="600">Légitime</text>
+    <text x="830" y="342">2 %</text>
+    <text x="990" y="342" fill="#5b6478">04/12 21:05</text>
+    <line x1="160" y1="366" x2="1120" y2="366" stroke="#f0f2f6"/>
+    <!-- ligne 3 -->
+    <text x="170" y="402">http://192.168.0.1/login.php</text>
+    <rect x="680" y="384" width="96" height="26" rx="13" fill="#fdecec"/><text x="728" y="402" text-anchor="middle" fill="#d93a3a" font-size="13" font-weight="600">Phishing</text>
+    <text x="830" y="402">81 %</text>
+    <text x="990" y="402" fill="#5b6478">04/12 20:59</text>
+    <line x1="160" y1="426" x2="1120" y2="426" stroke="#f0f2f6"/>
+    <!-- ligne 4 -->
+    <text x="170" y="462">https://github.com/LindaBOUKHIT</text>
+    <rect x="680" y="444" width="96" height="26" rx="13" fill="#e6f6ec"/><text x="728" y="462" text-anchor="middle" fill="#1f9d55" font-size="13" font-weight="600">Légitime</text>
+    <text x="830" y="462">5 %</text>
+    <text x="990" y="462" fill="#5b6478">04/12 20:51</text>
+    <line x1="160" y1="486" x2="1120" y2="486" stroke="#f0f2f6"/>
+    <!-- ligne 5 -->
+    <text x="170" y="522">https://amazon-verif.xyz/account/update</text>
+    <rect x="680" y="504" width="96" height="26" rx="13" fill="#fdecec"/><text x="728" y="522" text-anchor="middle" fill="#d93a3a" font-size="13" font-weight="600">Phishing</text>
+    <text x="830" y="522">67 %</text>
+    <text x="990" y="522" fill="#5b6478">04/12 20:47</text>
+    <line x1="160" y1="546" x2="1120" y2="546" stroke="#f0f2f6"/>
+  </g>
+  <text x="640" y="610" text-anchor="middle" fill="#b3b9c7" font-size="14">… jusqu'à 20 lignes, la plus récente en haut</text>
+  <text x="640" y="760" text-anchor="middle" fill="#8a92a6" font-size="14">État vide : « Aucune analyse pour l'instant. Testez une URL depuis l'onglet Analyser. »</text>
+
+  <!-- Annotations -->
+  <g font-size="13" fill="#7a3fd1">
+    <text x="1160" y="224">⑤ données de</text>
+    <text x="1160" y="242">GET /history</text>
+    <text x="1160" y="260">(TICKET-75)</text>
+  </g>
+
+  <!-- Mobile -->
+  <text x="40" y="870" fill="#5b6478" font-size="13">Sur mobile (TICKET-65) : la barre garde le titre + 2 onglets ; le tableau devient une liste de cartes (URL sur une ligne coupée « … », badge verdict + % + date en dessous).</text>
+</svg>
