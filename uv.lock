@@ -2331,7 +2331,6 @@ dev = [
 requires-dist = [
     { name = "boto3", specifier = ">=1.44.18" },
     { name = "evidently", specifier = "==0.7.23" },
-    { name = "evidently", specifier = ">=0.7.23" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "mlflow", specifier = ">=3.18.0" },
     { name = "pandas", specifier = ">=3.1.2" },
