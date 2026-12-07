@@ -98,7 +98,15 @@ def load_current(engine: Engine, window: int) -> pd.DataFrame:
         rows = connection.execute(query).scalars().all()
     # JSONB arrive en dict avec PostgreSQL, en texte avec d'autres bases.
     records = [json.loads(row) if isinstance(row, str) else row for row in rows]
-    return pd.DataFrame(records, columns=FEATURE_NAMES).astype(float)
+    # Les prédictions faites avec une ancienne version de features.py n'ont pas toutes les
+    # colonnes actuelles : les garder créerait des NaN et une fausse dérive.
+    complete = [record for record in records if all(name in record for name in FEATURE_NAMES)]
+    if len(complete) < len(records):
+        logger.info(
+            "%d prédiction(s) ignorée(s) : features d'une ancienne version",
+            len(records) - len(complete),
+        )
+    return pd.DataFrame(complete, columns=FEATURE_NAMES).astype(float)
 
 
 # ---------------------------------------------------------------------------

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import select
 
 from phishing_detection.features import FEATURE_NAMES
-from phishing_detection.monitoring.db import drift_table, get_engine
+from phishing_detection.monitoring.db import drift_table, get_engine, predictions_table
 from phishing_detection.monitoring.drift import (
     DATASET_ROW,
     DriftResult,
@@ -76,6 +76,27 @@ def test_load_current_reads_latest_predictions(engine):
     assert len(current) == 4
     # les 3 plus récentes sont les URLs en dérive (sans HTTPS)
     assert current["is_https"].tolist()[:3] == [0, 0, 0]
+
+
+def test_load_current_skips_predictions_from_older_feature_versions(engine):
+    """Une ligne enregistrée avec moins de features (ancienne version) est ignorée."""
+    insert_predictions(engine, 3, drift=False)
+    old_features = {"url_length": 20, "obsolete_feature": 1}
+    with engine.begin() as connection:
+        connection.execute(
+            predictions_table.insert().values(
+                url="http://old.test",
+                features=old_features,
+                label="legitimate",
+                proba_phishing=0.1,
+                model_version="0",
+            )
+        )
+
+    current = load_current(engine, window=10)
+
+    assert len(current) == 3
+    assert not current.isna().any().any()
 
 
 def test_write_drift_adds_one_row_per_feature_plus_dataset(engine):
