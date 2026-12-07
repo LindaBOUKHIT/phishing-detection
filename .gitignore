@@ -49,3 +49,5 @@ mlflow.db-shm
 mlflow.db-wal
 mlruns/
 mlartifacts/
+# MLflow artifacts
+artifacts/

@@ -1,4 +1,3 @@
-
 import os
 
 import mlflow
@@ -8,7 +7,6 @@ from mlflow.tracking import MlflowClient
 
 from phishing_detection.config import load_config
 from phishing_detection.features import FEATURE_NAMES, compute_features
-
 
 # ==========================================
 # 1. CONFIGURATION
@@ -24,6 +22,7 @@ PHISHING_THRESHOLD = config["inference"]["phishing_threshold"]
 # ==========================================
 # 2. CHARGEMENT DU MODÈLE CHAMPION
 # ==========================================
+
 
 def load_champion_model():
     """Charge le modèle champion depuis MLflow."""
@@ -53,6 +52,7 @@ def load_champion_model():
 # 3. PRÉDICTION
 # ==========================================
 
+
 def predict_url(url: str, model):
     """Calcule la probabilité de phishing d'une URL."""
 
@@ -69,11 +69,7 @@ def predict_url(url: str, model):
 
     proba_phishing = float(probabilities[phishing_index])
 
-    label = (
-        "phishing"
-        if proba_phishing >= PHISHING_THRESHOLD
-        else "legitimate"
-    )
+    label = "phishing" if proba_phishing >= PHISHING_THRESHOLD else "legitimate"
 
     return {
         "label": label,

@@ -225,3 +225,19 @@ def test_prediction_error(client):
     assert response.json() == {
         "detail": "Erreur pendant la prédiction",
     }
+def test_cors_preflight():
+    with TestClient(app) as client:
+        response = client.options(
+            "/predict",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "content-type",
+            },
+        )
+
+        assert response.status_code == 200
+        assert (
+            response.headers["access-control-allow-origin"]
+            == "http://localhost:5173"
+        )

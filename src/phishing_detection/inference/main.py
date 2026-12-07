@@ -1,17 +1,17 @@
-
 import logging
+import os
 from contextlib import asynccontextmanager
 from itertools import count
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from phishing_detection.inference.model import (
     load_champion_model,
     predict_url,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,7 @@ prediction_counter = count(1)
 # ==========================================
 # 1. CHARGEMENT DU MODÈLE AU DÉMARRAGE
 # ==========================================
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -52,10 +53,18 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 # ==========================================
 # 3. VALIDATION DES DONNÉES
 # ==========================================
+
 
 class PredictionRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
@@ -79,6 +88,7 @@ class PredictionResponse(BaseModel):
 # 4. ENDPOINT HEALTH
 # ==========================================
 
+
 @app.get("/health")
 def health(request: Request):
 
@@ -97,6 +107,7 @@ def health(request: Request):
 # ==========================================
 # 5. ENDPOINT PREDICT
 # ==========================================
+
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict(request: PredictionRequest, app_request: Request):

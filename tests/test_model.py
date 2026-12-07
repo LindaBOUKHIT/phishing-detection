@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -35,18 +34,14 @@ def test_load_champion_model(
     assert model is mock_model
     assert version == "3"
 
-    mock_tracking_uri.assert_called_once_with(
-        "http://localhost:5000"
-    )
+    mock_tracking_uri.assert_called_once_with("http://localhost:5000")
 
     mock_client.return_value.get_model_version_by_alias.assert_called_once_with(
         name="phishing-url-classifier",
         alias="champion",
     )
 
-    mock_load_model.assert_called_once_with(
-        "models:/phishing-url-classifier/3"
-    )
+    mock_load_model.assert_called_once_with("models:/phishing-url-classifier/3")
 
 
 @pytest.mark.parametrize(
@@ -64,9 +59,7 @@ def test_predict_url(probability, expected_label):
 
     model.classes_ = np.array([0, 1])
 
-    model.predict_proba.return_value = np.array(
-        [[probability, 1 - probability]]
-    )
+    model.predict_proba.return_value = np.array([[probability, 1 - probability]])
 
     result = predict_url(
         "https://www.google.com",
