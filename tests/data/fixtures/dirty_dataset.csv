@@ -1,0 +1,4 @@
+URL,label
+https://legitimate.test,1
+http://suspect.test,7
+example.test/path,0
