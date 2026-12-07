@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 
 dependencies = [
     "boto3>=1.44.18",
+    "evidently>=0.7.23",
     "pandas>=3.1.2",
     "pyyaml>=6.0.4",
 ]
