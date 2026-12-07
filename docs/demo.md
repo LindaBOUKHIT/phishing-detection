@@ -47,8 +47,7 @@
       ```
       docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "TRUNCATE predictions, feedback, drift RESTART IDENTITY"'
       ```
-      (avec le compose du monitoring seul : ajouter `-f monitoring/docker-compose.yml --env-file .env`
-      après `docker compose` ; la table `feedback` n'existe qu'une fois le TICKET-74 fait.)
+      (la table `feedback` n'existe qu'une fois le TICKET-74 fait.)
 - [ ] Ouvrir les onglets dans cet ordre :
   1. le front React : http://localhost:5173 🚧 (port du compose final)
   2. MLflow : http://localhost:5000 🚧, page du modèle `phishing-url-classifier`

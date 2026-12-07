@@ -34,3 +34,8 @@ inference:
 
 monitoring:
   drift_threshold: 0.3           # part de features en dérive qui déclenche l'alerte
+  current_window: 1000           # nombre de dernières prédictions comparées à la référence
+  min_current_rows: 30           # en dessous, pas assez de données pour conclure
+  reference_sample_size: 5000    # URLs du dataset tirées pour la référence
+  reference_path: data/reference_features.parquet  # cache de la référence (non versionné)
+  report_path: reports/drift_report.html           # rapport Evidently (non versionné)
