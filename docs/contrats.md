@@ -176,19 +176,45 @@ Réponse `200` :
 - `explanations` reste vide jusqu'au sprint 3 (TICKET-72), puis contient 3 éléments :
   `{ "feature": "num_dots", "message": "L'URL contient beaucoup de points" }`.
 
-### `GET /history?limit=20` (sprint 3)
-Liste des dernières prédictions, au même format que `/predict`, avec en plus `created_at`.
+- Chaque appel est enregistré dans la table `predictions` (C6, TICKET-47) : `prediction_id` est
+  son `id`. Il vaut `null` seulement si la base est indisponible (la prédiction n'est alors pas
+  enregistrée, et le front masque le bouton de retour).
 
-### `POST /feedback` (sprint 3)
+### `GET /history?limit=20` (TICKET-74)
+Les dernières prédictions, **de la plus récente à la plus ancienne**, au même format que
+`/predict`, avec en plus `created_at`. `limit` : 20 par défaut, entre 1 et 100.
+```json
+[
+  {
+    "prediction_id": 42,
+    "url": "http://paypa1-secure-login.com/verify",
+    "label": "phishing",
+    "proba_phishing": 0.93,
+    "model_version": "3",
+    "explanations": [],
+    "created_at": "2026-12-07T14:05:12.345678+01:00"
+  }
+]
+```
+- `explanations` y est toujours vide : elles ne sont pas enregistrées, seul `/predict` les renvoie.
+
+### `POST /feedback` (TICKET-74)
+Requête :
 ```json
 { "prediction_id": 42, "correct": false }
+```
+Réponse `201` (une ligne ajoutée dans la table `feedback`) :
+```json
+{ "feedback_id": 7, "prediction_id": 42, "correct": false }
 ```
 
 ### Erreurs
 | Code | Quand | Corps |
 |------|-------|-------|
-| `422` | URL absente, vide ou trop longue (> 2 048 caractères) | `{ "detail": "..." }` |
-| `503` | aucun modèle `@champion` chargé | `{ "detail": "Modèle indisponible" }` |
+| `422` | URL absente, vide ou trop longue (> 2 048 caractères) ; `limit` hors de 1–100 ; corps de `/feedback` incomplet | `{ "detail": "..." }` |
+| `404` | `/feedback` sur un `prediction_id` qui n'existe pas | `{ "detail": "Prédiction introuvable" }` |
+| `503` | aucun modèle `@champion` chargé (`/health`, `/predict`) | `{ "detail": "Modèle indisponible" }` |
+| `503` | base PostgreSQL injoignable (`/history`, `/feedback`) | `{ "detail": "Base de données indisponible" }` |
 
 **❓ À décider :** faut-il ajouter `http://` quand l'utilisateur tape une URL sans protocole
 (ex. `google.com`) ? *Proposition : oui, dans `features.py`, pour que l'entraînement et l'API fassent pareil.*
@@ -228,7 +254,9 @@ CREATE TABLE drift (
 
 - Les features sont stockées en `JSONB` : Evidently les compare aux données d'entraînement,
   et le réentraînement (TICKET-78) les réutilise.
-- Les tables sont créées au démarrage de l'API si elles n'existent pas.
+- Les tables `predictions` et `feedback` sont créées au démarrage de l'API si elles n'existent
+  pas ; `drift` est créée par le monitoring. Toutes sont définies une seule fois, dans
+  `src/phishing_detection/db.py`, partagé par l'API et le monitoring.
 
 ---
 
