@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 
@@ -10,7 +9,6 @@ from sklearn.dummy import DummyClassifier
 
 from phishing_detection.config import load_config
 from phishing_detection.features import FEATURE_NAMES, compute_features
-
 
 # ==========================================
 # 1. CONFIGURATION
@@ -35,6 +33,7 @@ SAMPLE_SIZE = 20_000
 # ==========================================
 # 2. ENTRAÎNEMENT ET ENREGISTREMENT
 # ==========================================
+
 
 def main():
 
@@ -83,7 +82,6 @@ def main():
     print("Enregistrement dans MLflow...")
 
     with mlflow.start_run():
-
         mlflow.log_param("model_type", "DummyClassifier")
         mlflow.log_param("strategy", "most_frequent")
         mlflow.log_param("sample_size", len(sample))
