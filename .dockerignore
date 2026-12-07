@@ -1,4 +1,4 @@
-# Fichiers exclus des images Docker
+# Fichiers exclus des images Docker (API et service drift)
 .git
 .venv
 .env
@@ -15,3 +15,4 @@ reports
 notebooks
 mlruns
 mlartifacts
+*.db
