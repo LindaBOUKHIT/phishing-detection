@@ -99,6 +99,13 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
 
+  front:
+    build:
+      context: .
+      dockerfile: docker/front/Dockerfile
+    ports:
+      - "${FRONT_PORT:-8080}:80"
+
 volumes:
   postgres-data:
   rustfs-data:

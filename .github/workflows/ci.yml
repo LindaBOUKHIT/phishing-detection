@@ -70,3 +70,6 @@ jobs:
 
       - name: Build de l'image MLflow
         run: docker build -t phishing-mlflow:ci docker/mlflow
+
+      - name: Build de l'image front
+        run: docker build -f docker/front/Dockerfile -t phishing-front:ci .
