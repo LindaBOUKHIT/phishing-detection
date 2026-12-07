@@ -18,6 +18,7 @@ from . import (
     read_s3_object,
     sha256_bytes,
 )
+from .validation import DataValidator
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -53,21 +54,8 @@ def validate_dataset(
     expected_label_counts: Mapping[int, int] | None = None,
 ) -> None:
     """Validate schema, missing values, row count, and PhiUSIIL label counts."""
-    resolved_config = config or DataConfig()
-    missing_columns = [
-        column for column in resolved_config.required_columns if column not in dataframe.columns
-    ]
-    if missing_columns:
-        raise DatasetValidationError(f"Colonnes obligatoires absentes: {missing_columns}")
-
-    required_frame = dataframe[list(resolved_config.required_columns)]
-    if not required_frame.empty:
-        missing_ratio = float(required_frame.isna().mean().max())
-        if missing_ratio > resolved_config.max_missing_ratio:
-            raise DatasetValidationError(
-                f"Taux de valeurs manquantes {missing_ratio:.6f} supérieur à "
-                f"{resolved_config.max_missing_ratio:.6f}"
-            )
+    resolved_config = config or load_data_config()
+    DataValidator(resolved_config).validate(dataframe)
 
     row_count = (
         resolved_config.expected_row_count if expected_row_count is None else expected_row_count
@@ -78,16 +66,6 @@ def validate_dataset(
         )
 
     labels = dataframe[resolved_config.target]
-    if labels.isna().any():
-        raise DatasetValidationError("La colonne label contient des valeurs manquantes")
-    try:
-        observed_labels = set(labels.unique().tolist())
-    except (AttributeError, TypeError) as exc:
-        raise DatasetValidationError("La colonne label est illisible") from exc
-    if not observed_labels.issubset({0, 1}):
-        raise DatasetValidationError(
-            f"Valeurs de label inattendues: {sorted(observed_labels, key=str)}"
-        )
 
     label_counts = (
         resolved_config.expected_label_counts
