@@ -1,0 +1,33 @@
+# CI : à chaque PR (et push) vers dev ou main, on vérifie le code.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+jobs:
+  lint-et-tests:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Récupérer le code du repo
+      - uses: actions/checkout@v7
+
+      # 2. Installer uv (même version que sur nos PC) et Python 3.12
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.12.23"
+          python-version: "3.12"
+
+      # 3. Installer les dépendances exactement comme dans uv.lock
+      - name: Installer les dépendances
+        run: uv sync --locked
+
+      # 4. Vérifier le style et les erreurs avec ruff
+      - name: Ruff
+        run: uv run ruff check .
+
+      # 5. Lancer les tests
+      - name: Pytest
+        run: uv run pytest
