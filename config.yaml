@@ -15,6 +15,9 @@ validation:
 
 cleaning:
   drop_duplicates: true
+  drop_empty_urls: true
+  min_url_length: 1
+  max_url_length: null
 
 model:
   name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
