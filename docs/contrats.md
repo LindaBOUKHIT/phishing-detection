@@ -44,6 +44,18 @@ comparaisons N vs N-1 se fassent sur le même test ? *Proposition : oui.*
 
 ---
 
+### Extension C1 v1 (TICKET-53, à relire)
+
+Le C1 brut reste disponible et inchangé. Le profil explicite `v1` de `config.yaml`
+charge `processed/v1/partitions.csv.gz` et son sidecar `.sha256` dans le même bucket.
+Les colonnes sont `URL, label, source, group, split` ; 377 088 lignes, partitions
+train 225 613, validation 77 750, test 73 725. La convention des labels ne change pas.
+Les groupes sont disjoints entre partitions. Aucun nouveau split aléatoire sur v1.
+La sélection et le tuning utilisent train/validation ; le test est réservé.
+Le manifeste contient les quatre SHA-256 sources, les versions et le SHA-256 du CSV canonique.
+La reconstruction et l'audit des droits sont décrits dans `docs/dataset_v1.md` et
+`docs/dataset_licenses.md`. Publication seulement après contrôle de la référence EDA et des droits.
+
 ## C2 : Features URL (`features.py`)
 
 **Emplacement :** `src/phishing_detection/features.py`, **le même fichier** pour l'entraînement et pour l'API.

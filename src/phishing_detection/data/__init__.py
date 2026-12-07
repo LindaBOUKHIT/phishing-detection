@@ -83,13 +83,31 @@ class DataConfig:
     region_name: str | None = None
     column_types: Mapping[str, str] | None = None
     allowed_labels: tuple[int, ...] | list[int] = (0, 1)
+    dataset_version: str = "v0"
+    compression: str | None = None
+    expected_split_counts: Mapping[str, int] | None = None
+    expected_source_counts: Mapping[str, int] | None = None
 
     @classmethod
-    def from_mapping(cls, raw_config: Mapping[str, Any]) -> DataConfig:
+    def from_mapping(cls, raw_config: Mapping[str, Any], dataset_version: str = "v0") -> DataConfig:
         """Build settings from the C3 YAML mapping."""
         data = _mapping_value(raw_config, "data")
         validation = _mapping_value(raw_config, "validation")
         s3 = _mapping_value(raw_config, "s3") or _mapping_value(raw_config, "storage")
+
+        if dataset_version not in {"v0", "v1"}:
+            raise ConfigurationError(f"Version de dataset inconnue: {dataset_version}")
+        if dataset_version == "v1":
+            profile = _mapping_value(_mapping_value(raw_config, "datasets"), "v1")
+            if not profile:
+                raise ConfigurationError("Profil datasets.v1 absent")
+            data = {**data, **_mapping_value(profile, "data")}
+            validation = {**validation, **_mapping_value(profile, "validation")}
+            if (
+                data.get("raw_key") != "processed/v1/partitions.csv.gz"
+                or data.get("compression") != "gzip"
+            ):
+                raise ConfigurationError("Le profil v1 exige sa clé processed/v1 et gzip")
 
         required_columns = validation.get("required_columns", DEFAULT_REQUIRED_COLUMNS)
         if not isinstance(required_columns, (list, tuple)) or any(
@@ -125,6 +143,10 @@ class DataConfig:
             max_missing_ratio=float(max_missing_ratio),
             column_types=validation.get("column_types"),
             allowed_labels=validation.get("allowed_labels", (0, 1)),
+            dataset_version=dataset_version,
+            compression=data.get("compression"),
+            expected_split_counts=validation.get("expected_split_counts"),
+            expected_source_counts=validation.get("expected_source_counts"),
             expected_row_count=expected_rows,
             expected_label_counts=expected_counts,
             endpoint_url=_optional_string(s3.get("endpoint_url")),
@@ -133,10 +155,12 @@ class DataConfig:
         )
 
 
-def load_data_config(config_path: str | Path | None = None) -> DataConfig:
+def load_data_config(
+    config_path: str | Path | None = None, *, dataset_version: str = "v0"
+) -> DataConfig:
     """Adapt the shared C3 configuration to the ingestion settings."""
     try:
-        return DataConfig.from_mapping(load_config(config_path))
+        return DataConfig.from_mapping(load_config(config_path), dataset_version)
     except FileNotFoundError as exc:
         raise ConfigurationError("Fichier de configuration C3 introuvable") from exc
     except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:
