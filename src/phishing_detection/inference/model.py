@@ -78,4 +78,5 @@ def predict_url(url: str, model):
     return {
         "label": label,
         "proba_phishing": proba_phishing,
+        "features": features,  # enregistrées dans la table predictions (TICKET-47)
     }
