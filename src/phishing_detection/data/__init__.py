@@ -81,6 +81,8 @@ class DataConfig:
     )
     endpoint_url: str | None = None
     region_name: str | None = None
+    column_types: Mapping[str, str] | None = None
+    allowed_labels: tuple[int, ...] | list[int] = (0, 1)
 
     @classmethod
     def from_mapping(cls, raw_config: Mapping[str, Any]) -> DataConfig:
@@ -90,10 +92,14 @@ class DataConfig:
         s3 = _mapping_value(raw_config, "s3") or _mapping_value(raw_config, "storage")
 
         required_columns = validation.get("required_columns", DEFAULT_REQUIRED_COLUMNS)
-        if isinstance(required_columns, str):
-            required_columns = (required_columns,)
-        else:
-            required_columns = tuple(str(column) for column in required_columns)
+        if not isinstance(required_columns, (list, tuple)) or any(
+            not isinstance(column, str) or not column.strip() for column in required_columns
+        ):
+            raise ConfigurationError("validation.required_columns doit être une liste de colonnes")
+        required_columns = tuple(required_columns)
+        target = data.get("target", DEFAULT_TARGET_COLUMN)
+        if not isinstance(target, str) or not target.strip():
+            raise ConfigurationError("data.target doit être une chaîne non vide")
 
         expected_counts = validation.get("expected_label_counts", EXPECTED_LABEL_COUNTS)
         if expected_counts is not None:
@@ -103,16 +109,22 @@ class DataConfig:
         if expected_rows is not None:
             expected_rows = int(expected_rows)
 
-        max_missing_ratio = float(validation.get("max_missing_ratio", 0.0))
-        if not 0.0 <= max_missing_ratio <= 1.0:
+        max_missing_ratio = validation.get("max_missing_ratio", 0.0)
+        if (
+            isinstance(max_missing_ratio, bool)
+            or not isinstance(max_missing_ratio, (int, float))
+            or not 0.0 <= max_missing_ratio <= 1.0
+        ):
             raise ConfigurationError("validation.max_missing_ratio doit être compris entre 0 et 1")
 
         return cls(
             bucket=str(data.get("bucket", DEFAULT_BUCKET)),
             raw_key=str(data.get("raw_key", DEFAULT_RAW_KEY)),
-            target=str(data.get("target", DEFAULT_TARGET_COLUMN)),
+            target=target,
             required_columns=required_columns,
-            max_missing_ratio=max_missing_ratio,
+            max_missing_ratio=float(max_missing_ratio),
+            column_types=validation.get("column_types"),
+            allowed_labels=validation.get("allowed_labels", (0, 1)),
             expected_row_count=expected_rows,
             expected_label_counts=expected_counts,
             endpoint_url=_optional_string(s3.get("endpoint_url")),
