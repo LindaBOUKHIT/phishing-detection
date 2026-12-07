@@ -49,3 +49,6 @@ mlflow.db-shm
 mlflow.db-wal
 mlruns/
 mlartifacts/
+
+# Rapports Evidently
+reports/

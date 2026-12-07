@@ -29,7 +29,7 @@ au fil du sprint 1.
 
 | Élément | Valeur |
 |---------|--------|
-| Stockage | MinIO (compatible S3), lancé par le compose |
+| Stockage | RustFS (compatible S3), lancé par le compose |
 | Bucket | `phishing-data` |
 | Fichier brut | `raw/PhiUSIIL_Phishing_URL_Dataset.csv` |
 | Empreinte | `raw/PhiUSIIL_Phishing_URL_Dataset.csv.sha256` (hash SHA-256 du CSV) |
@@ -37,7 +37,7 @@ au fil du sprint 1.
 | Colonne cible | `label` : **1 = légitime, 0 = phishing** (convention du dataset, à vérifier par Nassim) |
 
 - Le hash est enregistré dans chaque run MLflow : on sait toujours sur quelles données un modèle a été entraîné.
-- Les identifiants MinIO viennent de `.env`, jamais du code.
+- Les identifiants RustFS viennent de `.env`, jamais du code.
 
 **❓ À décider :** garde-t-on un jeu de test fixe sur S3 (`processed/test.csv`), pour que toutes les
 comparaisons N vs N-1 se fassent sur le même test ? *Proposition : oui.*
@@ -51,6 +51,7 @@ comparaisons N vs N-1 se fassent sur le même test ? *Proposition : oui.*
 ```python
 def compute_features(url: str) -> dict[str, float]:
     """Calcule les features d'une URL, sans accès réseau et sans ouvrir la page."""
+
 
 FEATURE_NAMES: list[str]  # ordre fixe des features, utilisé par le pipeline et l'API
 ```
