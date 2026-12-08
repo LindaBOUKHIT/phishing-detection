@@ -3,7 +3,7 @@
 import hashlib
 import json
 import os
-from subprocess import check_output
+from subprocess import CalledProcessError, check_output
 from typing import Any
 
 import mlflow
@@ -31,6 +31,17 @@ def should_promote(
     )
 
 
+def get_git_commit() -> str:
+    """Commit du code : GIT_COMMIT (Docker), sinon git, sinon "unknown"."""
+    commit = os.environ.get("GIT_COMMIT")
+    if commit:
+        return commit
+    try:
+        return check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except (OSError, CalledProcessError):
+        return "unknown"
+
+
 def register(config: dict[str, Any]) -> tuple[str, bool]:
     """Register a model version and update the champion alias if it qualifies."""
     data_config = load_data_config()
@@ -52,7 +63,7 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
     if alias == challenger_alias:
         raise ValueError("Les alias champion et challenger doivent être différents.")
     config_hash = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
-    commit = check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    commit = get_git_commit()
     example = pd.DataFrame([compute_features("https://example.com")], columns=FEATURE_NAMES)
 
     client = MlflowClient()
@@ -89,6 +100,8 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
                 "feature_version": "v0",
             }
         )
+        # Copie de la config utilisée, visible dans les artefacts du run.
+        mlflow.log_dict(config, "config.yaml")
         logged_model = mlflow.sklearn.log_model(
             model, name="model", input_example=example, pyfunc_predict_fn="predict_proba"
         )

@@ -11,6 +11,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from phishing_detection.db import create_tables, feedback_table, get_engine, predictions_table
+from phishing_detection.inference.explain import explain_prediction
 from phishing_detection.inference.model import (
     load_champion_model,
     predict_url,
@@ -212,6 +213,13 @@ def predict(request: PredictionRequest, app_request: Request):
 
     model_version = app_request.app.state.model_version
 
+    # Les explications ne doivent jamais faire échouer une prédiction (TICKET-72).
+    try:
+        explanations = explain_prediction(model, result["features"], result["label"])
+    except Exception:
+        logger.exception("Impossible de calculer les explications")
+        explanations = []
+
     return PredictionResponse(
         prediction_id=save_prediction(
             app_request.app.state.engine, request.url, result, model_version
@@ -220,7 +228,7 @@ def predict(request: PredictionRequest, app_request: Request):
         label=result["label"],
         proba_phishing=result["proba_phishing"],
         model_version=model_version,
-        explanations=[],
+        explanations=explanations,
     )
 
 

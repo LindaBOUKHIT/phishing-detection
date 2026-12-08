@@ -16,3 +16,6 @@ notebooks
 mlruns
 mlartifacts
 *.db
+**/node_modules
+frontend/dist
+frontend/.env

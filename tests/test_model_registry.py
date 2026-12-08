@@ -91,3 +91,18 @@ def test_registry_records_both_promotion_decisions(
         assert "champion_f1" not in migration_run.data.metrics
     finally:
         mlflow.set_tracking_uri(old_uri)
+
+
+def test_git_commit_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GIT_COMMIT", "abc123")
+    assert registry.get_git_commit() == "abc123"
+
+
+def test_git_commit_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GIT_COMMIT", raising=False)
+
+    def no_git(*args: object, **kwargs: object) -> str:
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(registry, "check_output", no_git)
+    assert registry.get_git_commit() == "unknown"

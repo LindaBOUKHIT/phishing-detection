@@ -115,6 +115,42 @@ services:
       - ./reports:/app/reports     # rapport HTML d'Evidently, consultable depuis l'hôte
     restart: unless-stopped
 
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      FRONTEND_ORIGIN: http://localhost:${FRONT_PORT:-8080}
+    command: uvicorn phishing_detection.inference.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "${API_PORT:-8000}:8000"
+
+  front:
+    build:
+      context: .
+      dockerfile: docker/front/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:${API_PORT:-8000}
+    depends_on:
+      - api
+    ports:
+      - "${FRONT_PORT:-8080}:80"
+
+
 volumes:
   postgres-data:
   rustfs-data:
