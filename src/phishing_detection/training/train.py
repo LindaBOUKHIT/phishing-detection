@@ -17,6 +17,7 @@ from phishing_detection.data.cleaning import clean_dataset
 from phishing_detection.data.loader import load_dataset, parse_csv_payload
 from phishing_detection.data.validation import DataValidator
 from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.inference.explain import attach_reference
 
 PHISHING_LABEL = 0
 
@@ -91,6 +92,8 @@ def fit_with_test_set(
     )
 
     model.fit(x_train, y_train)
+    # URL « type » du train, gardée dans le modèle : sert aux explications de /predict.
+    attach_reference(model, x_train)
     return model, x_test, y_test
 
 
