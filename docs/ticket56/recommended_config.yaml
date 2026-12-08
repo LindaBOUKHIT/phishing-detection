@@ -1,0 +1,10 @@
+model:
+  name: hist_gradient_boosting
+  params:
+    max_iter: 100
+    learning_rate: 0.1
+    max_leaf_nodes: 31
+    early_stopping: false
+    random_state: 42
+inference:
+  phishing_threshold: 0.5
