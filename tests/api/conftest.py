@@ -31,9 +31,20 @@ def fake_model() -> MagicMock:
 @pytest.fixture(autouse=True)
 def _no_real_mlflow(fake_model):
     """Par défaut, le chargement du @champion renvoie le faux modèle."""
-    with patch(
-        "phishing_detection.inference.main.load_champion_model",
-        return_value=(fake_model, FAKE_MODEL_VERSION),
+
+    with (
+        patch(
+            "phishing_detection.inference.main.load_champion_model",
+            return_value=(fake_model, FAKE_MODEL_VERSION),
+        ),
+        patch(
+            "phishing_detection.inference.model_manager.get_champion_version",
+            return_value=FAKE_MODEL_VERSION,
+        ),
+        patch(
+            "phishing_detection.inference.model_manager.load_model_version",
+            return_value=fake_model,
+        ),
     ):
         yield
 

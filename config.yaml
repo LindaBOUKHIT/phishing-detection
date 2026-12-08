@@ -35,6 +35,7 @@ mlflow:
 
 inference:
   phishing_threshold: 0.5        # proba au-dessus de laquelle on répond "phishing"
+  reload_interval_seconds: 30
 
 monitoring:
   drift_threshold: 0.3           # part de features en dérive qui déclenche l'alerte

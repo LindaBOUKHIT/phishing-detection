@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
@@ -10,17 +11,25 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
+from phishing_detection.config import load_config
 from phishing_detection.db import create_tables, feedback_table, get_engine, predictions_table
 from phishing_detection.inference.explain import explain_prediction
 from phishing_detection.inference.model import (
     load_champion_model,
     predict_url,
 )
+from phishing_detection.inference.model_manager import ModelManager
 
 logger = logging.getLogger(__name__)
 
 HISTORY_DEFAULT_LIMIT = 20
 HISTORY_MAX_LIMIT = 100
+
+config = load_config()
+
+RELOAD_INTERVAL_SECONDS = config["inference"].get(
+    "reload_interval_seconds", 30
+)
 
 
 # ==========================================
@@ -28,17 +37,38 @@ HISTORY_MAX_LIMIT = 100
 # ==========================================
 
 
+async def reload_champion_periodically(
+    manager: ModelManager,
+    stop_event: asyncio.Event,
+):
+    """Vérifie régulièrement si le champion MLflow a changé."""
+
+    while not stop_event.is_set():
+        try:
+            await asyncio.wait_for(
+                stop_event.wait(),
+                timeout=RELOAD_INTERVAL_SECONDS,
+            )
+        except TimeoutError:
+            if not stop_event.is_set():
+                await asyncio.to_thread(manager.refresh)
+        else:
+            break
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.model = None
-    app.state.model_version = None
+    app.state.model_manager = ModelManager()
     app.state.engine = None
 
-    try:
-        model, version = load_champion_model()
+    manager = app.state.model_manager
 
-        app.state.model = model
-        app.state.model_version = version
+    try:
+        model, version = await asyncio.to_thread(
+            load_champion_model
+        )
+
+        manager.set_model(model, version)
 
         logger.info("Modèle champion chargé : version %s", version)
 
@@ -50,7 +80,13 @@ async def lifespan(app: FastAPI):
     # /feedback renvoient 503.
     try:
         engine = get_engine()
-        create_tables(engine)
+
+        try:
+            create_tables(engine)
+        except Exception:
+            engine.dispose()
+            raise
+
         app.state.engine = engine
 
         logger.info("Base de données prête")
@@ -58,10 +94,23 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Base de données indisponible")
 
-    yield
+    # Rechargement automatique du champion (TICKET-63).
+    stop_event = asyncio.Event()
+    reload_task = asyncio.create_task(
+        reload_champion_periodically(manager, stop_event)
+    )
 
-    if app.state.engine is not None:
-        app.state.engine.dispose()
+    try:
+        yield
+
+    finally:
+        stop_event.set()
+
+        try:
+            await reload_task
+        finally:
+            if app.state.engine is not None:
+                app.state.engine.dispose()
 
 
 # ==========================================
@@ -167,7 +216,9 @@ def save_prediction(engine: Engine | None, url: str, result: dict, model_version
 
 @app.get("/health")
 def health(request: Request):
-    if request.app.state.model is None:
+    model, version = request.app.state.model_manager.get_model()
+
+    if model is None:
         raise HTTPException(
             status_code=503,
             detail="Modèle indisponible",
@@ -175,7 +226,7 @@ def health(request: Request):
 
     return {
         "status": "ok",
-        "model_version": request.app.state.model_version,
+        "model_version": version,
     }
 
 
@@ -192,7 +243,9 @@ def predict(request: PredictionRequest, app_request: Request):
             detail="L'URL ne peut pas être vide",
         )
 
-    model = app_request.app.state.model
+    model, model_version = (
+        app_request.app.state.model_manager.get_model()
+    )
 
     if model is None:
         raise HTTPException(
@@ -210,8 +263,6 @@ def predict(request: PredictionRequest, app_request: Request):
             status_code=500,
             detail="Erreur pendant la prédiction",
         ) from error
-
-    model_version = app_request.app.state.model_version
 
     # Les explications ne doivent jamais faire échouer une prédiction (TICKET-72).
     try:
@@ -247,8 +298,17 @@ def history(
     engine = require_engine(app_request)
     query = select(predictions_table).order_by(predictions_table.c.id.desc()).limit(limit)
 
-    with engine.connect() as connection:
-        rows = connection.execute(query).mappings().all()
+    try:
+        with engine.connect() as connection:
+            rows = connection.execute(query).mappings().all()
+
+    except SQLAlchemyError as error:
+        logger.exception("Impossible de récupérer l'historique")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Base de données indisponible",
+        ) from error
 
     return [
         HistoryItem(
@@ -275,22 +335,33 @@ def feedback(request: FeedbackRequest, app_request: Request):
 
     engine = require_engine(app_request)
 
-    with engine.begin() as connection:
-        exists = connection.execute(
-            select(predictions_table.c.id).where(predictions_table.c.id == request.prediction_id)
-        ).first()
+    try:
+        with engine.begin() as connection:
+            exists = connection.execute(
+                select(predictions_table.c.id).where(
+                    predictions_table.c.id == request.prediction_id
+                )
+            ).first()
 
-        if exists is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Prédiction introuvable",
-            )
+            if exists is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Prédiction introuvable",
+                )
 
-        feedback_id = connection.execute(
-            feedback_table.insert()
-            .values(prediction_id=request.prediction_id, correct=request.correct)
-            .returning(feedback_table.c.id)
-        ).scalar_one()
+            feedback_id = connection.execute(
+                feedback_table.insert()
+                .values(prediction_id=request.prediction_id, correct=request.correct)
+                .returning(feedback_table.c.id)
+            ).scalar_one()
+
+    except SQLAlchemyError as error:
+        logger.exception("Impossible d'enregistrer le feedback")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Base de données indisponible",
+        ) from error
 
     return FeedbackResponse(
         feedback_id=feedback_id,
