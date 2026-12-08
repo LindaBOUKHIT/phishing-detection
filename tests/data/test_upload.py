@@ -93,6 +93,7 @@ def test_download_dataset_extracts_archive_without_opening_dataset_urls() -> Non
         "https://uci.test/dataset.zip",
         timeout=12.0,
         opener=opener,
+        clock=lambda: 0.0,
     )
 
     assert result == csv_payload

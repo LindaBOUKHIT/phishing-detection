@@ -1,0 +1,91 @@
+/* Style minimal : le design complet de la maquette arrive avec TICKET-65. */
+
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+
+h1 {
+  font-size: 1.8rem;
+  margin: 0 0 24px;
+}
+
+.url-form {
+  display: flex;
+  gap: 8px;
+}
+
+.url-form input {
+  flex: 1;
+  padding: 12px;
+  font-size: 1rem;
+  border: 2px solid #c5cbd8;
+  border-radius: 8px;
+}
+
+.url-form button {
+  padding: 12px 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #fff;
+  background: #3557d6;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.url-form button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.result {
+  margin-top: 24px;
+  padding: 20px;
+  border-left: 8px solid;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.result.phishing {
+  border-color: #d93a3a;
+}
+
+.result.legitimate {
+  border-color: #1f9d55;
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.result.phishing .verdict {
+  color: #d93a3a;
+}
+
+.result.legitimate .verdict {
+  color: #1f9d55;
+}
+
+.proba {
+  margin: 8px 0 0;
+  font-size: 1.1rem;
+}
+
+.meta {
+  margin: 8px 0 0;
+  color: #8a92a6;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

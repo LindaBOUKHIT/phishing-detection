@@ -39,7 +39,7 @@ Au-delà du modèle, l'objectif est de couvrir **tout le cycle de vie d'un modè
 
 ```mermaid
 flowchart LR
-    A[(Dataset<br/>PhiUSIIL)] --> B[(S3 / MinIO)]
+    A[(Dataset<br/>PhiUSIIL)] --> B[(S3 / RustFS)]
     B --> C[Jupyter<br/>exploration]
     C --> D[config.yaml]
     D --> E[Pipeline scikit-learn<br/>validation → nettoyage →<br/>preprocessing → entraînement]
@@ -57,7 +57,7 @@ flowchart LR
 
 | Étape | Rôle |
 |-------|------|
-| **S3 (MinIO)** | Stockage du dataset, versionné par hash |
+| **S3 (RustFS)** | Stockage du dataset, versionné par hash |
 | **Jupyter** | Exploration, détection des fuites de données, comparaison des modèles |
 | **config.yaml** | Paramètres centralisés : chemins, features, seuils, hyperparamètres |
 | **Pipeline scikit-learn** | Validation → nettoyage → preprocessing → entraînement → comparaison N vs N-1 |
@@ -169,7 +169,7 @@ phishing-detection/
 | Domaine | Outils |
 |---------|--------|
 | Données & ML | Python 3.12, Pandas, scikit-learn, Jupyter |
-| MLOps | MLflow (tracking + registry), MinIO (S3), Evidently, Grafana |
+| MLOps | MLflow (tracking + registry), RustFS (S3), Evidently, Grafana |
 | Backend | FastAPI, Pydantic, PostgreSQL |
 | Frontend | React, Vite, TypeScript |
 | Qualité | uv, ruff, pytest, pre-commit, GitHub Actions |
