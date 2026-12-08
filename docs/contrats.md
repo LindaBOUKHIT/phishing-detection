@@ -169,12 +169,21 @@ Réponse `200` :
   "label": "phishing",
   "proba_phishing": 0.93,
   "model_version": "3",
-  "explanations": []
+  "explanations": [
+    { "feature": "num_suspicious_words", "message": "L'URL contient 2 mots souvent utilisés pour piéger (login, verify, account…)" },
+    { "feature": "is_https", "message": "L'URL n'utilise pas de connexion sécurisée (HTTPS)" },
+    { "feature": "num_hyphens", "message": "L'URL contient des tirets (2), fréquents dans les faux domaines" }
+  ]
 }
 ```
 - `label` vaut `"phishing"` ou `"legitimate"` (en texte, pour éviter toute confusion avec le 0/1 du dataset).
-- `explanations` reste vide jusqu'au sprint 3 (TICKET-72), puis contient 3 éléments :
-  `{ "feature": "num_dots", "message": "L'URL contient beaucoup de points" }`.
+- `explanations` (TICKET-72) : **jusqu'à 3** éléments `{ "feature", "message" }`, de la plus forte à la
+  plus faible influence, qui expliquent **le verdict rendu** (pourquoi phishing, ou pourquoi légitime).
+  - Calcul (`inference/explain.py`) : pour un modèle linéaire, contribution = coefficient × valeur
+    transformée par le pipeline. Avec un `StandardScaler`, c'est l'écart à l'URL moyenne du train.
+  - `feature` est un nom de `FEATURE_NAMES` (C2) ; `message` est une phrase lisible en français.
+  - Liste **vide** si le modèle n'a pas de coefficients (ex. `DummyClassifier`) ou si le calcul échoue :
+    une explication ne fait jamais échouer une prédiction.
 
 - Chaque appel est enregistré dans la table `predictions` (C6, TICKET-47) : `prediction_id` est
   son `id`. Il vaut `null` seulement si la base est indisponible (la prédiction n'est alors pas
