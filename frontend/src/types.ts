@@ -15,3 +15,8 @@ export interface PredictResponse {
   model_version: string
   explanations: Explanation[]
 }
+
+// Une ligne de `GET /history` : même format que /predict, avec la date en plus.
+export interface HistoryItem extends PredictResponse {
+  created_at: string // date ISO 8601
+}

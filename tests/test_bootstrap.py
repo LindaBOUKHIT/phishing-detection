@@ -20,7 +20,11 @@ def calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(
         bootstrap, "upload_csv_payload", lambda payload, **_: done.append(f"upload {payload!r}")
     )
-    monkeypatch.setattr(bootstrap, "register", lambda _: done.append("register") or ("1", True))
+    monkeypatch.setattr(
+        bootstrap,
+        "register",
+        lambda _, dataset_version: done.append(f"register {dataset_version}") or ("1", True),
+    )
     return done
 
 
@@ -30,7 +34,7 @@ def test_first_launch_uploads_and_trains(monkeypatch: pytest.MonkeyPatch, calls:
 
     bootstrap.main()
 
-    assert calls == ["upload v0", "upload b'v1'", "register"]
+    assert calls == ["upload v0", "upload b'v1'", "register v1"]
 
 
 def test_second_launch_does_nothing(monkeypatch: pytest.MonkeyPatch, calls: list[str]) -> None:

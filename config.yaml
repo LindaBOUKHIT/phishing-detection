@@ -43,6 +43,7 @@ monitoring:
   reference_sample_size: 5000    # URLs du dataset tirées pour la référence
   reference_path: data/reference_features.parquet  # cache de la référence (non versionné)
   report_path: reports/drift_report.html           # rapport Evidently (non versionné)
+  interval_seconds: 60           # fréquence du calcul de dérive (service drift du compose)
 
 # C1 v1: opt-in, sans modifier la source PhiUSIIL brute.
 datasets:

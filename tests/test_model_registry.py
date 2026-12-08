@@ -8,7 +8,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
 from phishing_detection.config import load_config
-from phishing_detection.features import FEATURE_NAMES
+from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION
 from phishing_detection.training import register as registry
 from phishing_detection.training.register import should_promote
 
@@ -41,7 +41,7 @@ def test_registry_records_both_promotion_decisions(
     monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", str(tmp_path / "artifacts"))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(registry, "check_output", lambda *args, **kwargs: "test-commit")
-    monkeypatch.setattr(registry, "load_data_config", lambda: None)
+    monkeypatch.setattr(registry, "load_data_config", lambda **_: None)
     monkeypatch.setattr(registry, "get_s3_client", lambda *_: None)
     monkeypatch.setattr(registry, "load_dataset", lambda *_: pd.DataFrame())
     monkeypatch.setattr(registry, "get_dataset_hash", lambda *_: "test-data-hash")
@@ -78,6 +78,8 @@ def test_registry_records_both_promotion_decisions(
         assert run.data.metrics["champion_f1"] == rejected_run.data.metrics["f1"]
         assert run.data.metrics["f1"] > run.data.metrics["champion_f1"]
         assert rejected_run.data.tags["promotion_decision"] == "challenger"
+        assert run.data.tags["dataset_version"] == "v0"
+        assert run.data.tags["feature_version"] == FEATURE_VERSION
 
         x_train = x_train.assign(new_feature=0)
         x_test = x_test.assign(new_feature=0)

@@ -1,5 +1,6 @@
 """Train, evaluate, and register the phishing classifier in MLflow."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -14,7 +15,7 @@ from mlflow.tracking import MlflowClient
 from phishing_detection.config import load_config
 from phishing_detection.data import get_s3_client, load_data_config
 from phishing_detection.data.loader import get_dataset_hash, load_dataset
-from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
 from phishing_detection.training.train import evaluate, fit_with_test_set
 
 
@@ -42,9 +43,9 @@ def get_git_commit() -> str:
         return "unknown"
 
 
-def register(config: dict[str, Any]) -> tuple[str, bool]:
+def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, bool]:
     """Register a model version and update the champion alias if it qualifies."""
-    data_config = load_data_config()
+    data_config = load_data_config(dataset_version=dataset_version)
     s3_client = get_s3_client(data_config)
     dataset = load_dataset(s3_client, data_config)
     data_hash = get_dataset_hash(s3_client, data_config)
@@ -97,7 +98,8 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
                 "data_hash": data_hash,
                 "git_commit": commit,
                 "config_hash": config_hash,
-                "feature_version": "v0",
+                "dataset_version": dataset_version,
+                "feature_version": FEATURE_VERSION,
             }
         )
         # Copie de la config utilisée, visible dans les artefacts du run.
@@ -115,9 +117,12 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
 
 def main() -> None:
     """Run the registration workflow from the command line."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-version", choices=("v0", "v1"), default="v0")
+    args = parser.parse_args()
     os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
     config = load_config()
-    version, promoted = register(config)
+    version, promoted = register(config, dataset_version=args.dataset_version)
     name = config["mlflow"]["registered_model"]
     alias = config["mlflow"]["champion_alias"]
     challenger_alias = config["mlflow"]["challenger_alias"]
