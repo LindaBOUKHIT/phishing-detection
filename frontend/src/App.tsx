@@ -1,56 +1,76 @@
-import { useState, type FormEvent } from 'react'
-import { predict } from './api'
+import { useState } from 'react'
+import { ApiError, predict } from './api'
+import { Header } from './components/Header'
+import { ResultCard } from './components/ResultCard'
+import { UrlForm } from './components/UrlForm'
 import type { PredictResponse } from './types'
+import { validateUrl } from './validation'
 import './App.css'
 
 function App() {
   const [url, setUrl] = useState('')
   const [result, setResult] = useState<PredictResponse | null>(null)
+  const [apiError, setApiError] = useState<string | null>(null)
+  const [validationError, setValidationError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const trimmed = url.trim()
-    if (!trimmed) return
-    setResult(await predict(trimmed))
+  function handleChange(value: string) {
+    setUrl(value)
+    setValidationError(null)
+  }
+
+  async function handleSubmit() {
+    if (loading) return
+    const invalid = validateUrl(url)
+    if (invalid) {
+      setValidationError(invalid)
+      return
+    }
+    setLoading(true)
+    setApiError(null)
+    setResult(null)
+    try {
+      setResult(await predict(url.trim()))
+    } catch (err) {
+      if (err instanceof ApiError && err.kind === 'invalid_url') {
+        setValidationError(err.message)
+      } else {
+        setApiError(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <main className="app">
-      <h1>Cette URL est-elle du phishing ?</h1>
+    <>
+      <Header />
+      <main className="app">
+        <h1>Cette URL est-elle du phishing&nbsp;?</h1>
+        <p className="subtitle">
+          Le modèle analyse le texte de l'adresse, sans ouvrir la page.
+        </p>
 
-      <form className="url-form" onSubmit={handleSubmit}>
-        <label htmlFor="url-input" className="visually-hidden">
-          URL à analyser
-        </label>
-        <input
-          id="url-input"
-          type="text"
-          placeholder="http://exemple.com/connexion"
-          value={url}
-          onChange={(event) => setUrl(event.target.value)}
+        <UrlForm
+          url={url}
+          onChange={handleChange}
+          onSubmit={handleSubmit}
+          loading={loading}
+          validationError={validationError}
         />
-        <button type="submit" disabled={!url.trim()}>
-          Analyser
-        </button>
-      </form>
 
-      {result && <Result result={result} />}
-    </main>
-  )
-}
-
-function Result({ result }: { result: PredictResponse }) {
-  const isPhishing = result.label === 'phishing'
-  return (
-    <section className={`result ${result.label}`} aria-live="polite">
-      <p className="verdict">{isPhishing ? 'Phishing' : 'Légitime'}</p>
-      <p className="proba">
-        {Math.round(result.proba_phishing * 100)} % de probabilité de phishing
-      </p>
-      <p className="meta">
-        {result.url} · modèle v{result.model_version}
-      </p>
-    </section>
+        {loading && <div className="result skeleton" aria-hidden="true" />}
+        {apiError && (
+          <div className="api-error" role="alert">
+            <strong>Analyse impossible.</strong> {apiError}
+            <button type="button" onClick={handleSubmit}>
+              Réessayer
+            </button>
+          </div>
+        )}
+        {result && <ResultCard result={result} />}
+      </main>
+    </>
   )
 }
 
