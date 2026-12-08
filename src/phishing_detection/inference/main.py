@@ -11,8 +11,10 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from phishing_detection.db import create_tables, feedback_table, get_engine, predictions_table
+from phishing_detection.features import FEATURE_VERSION
 from phishing_detection.inference.explain import explain_prediction
 from phishing_detection.inference.model import (
+    PHISHING_THRESHOLD,
     load_champion_model,
     predict_url,
 )
@@ -176,6 +178,8 @@ def health(request: Request):
     return {
         "status": "ok",
         "model_version": request.app.state.model_version,
+        "feature_version": FEATURE_VERSION,
+        "phishing_threshold": PHISHING_THRESHOLD,  # proba à partir de laquelle on dit phishing
     }
 
 

@@ -10,6 +10,10 @@ from urllib.parse import urlsplit
 
 import tldextract
 
+# Version de la liste ci-dessous : à changer dès que FEATURE_NAMES ou compute_features change.
+# Elle est enregistrée en tag sur chaque run MLflow (feature_version).
+FEATURE_VERSION = "v1"
+
 FEATURE_NAMES: list[str] = [
     "url_length",
     "num_dots",

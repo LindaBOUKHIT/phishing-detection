@@ -14,7 +14,7 @@ from mlflow.tracking import MlflowClient
 from phishing_detection.config import load_config
 from phishing_detection.data import get_s3_client, load_data_config
 from phishing_detection.data.loader import get_dataset_hash, load_dataset
-from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
 from phishing_detection.training.train import evaluate, fit_with_test_set
 
 
@@ -97,7 +97,7 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
                 "data_hash": data_hash,
                 "git_commit": commit,
                 "config_hash": config_hash,
-                "feature_version": "v0",
+                "feature_version": FEATURE_VERSION,
             }
         )
         # Copie de la config utilisée, visible dans les artefacts du run.

@@ -14,7 +14,7 @@ from mlflow.tracking import MlflowClient
 from sklearn.dummy import DummyClassifier
 
 from phishing_detection.config import load_config
-from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
 from phishing_detection.training import register as register_module
 from phishing_detection.training.register import register
 
@@ -93,7 +93,7 @@ def test_run_trace_metriques_et_tags_de_reproductibilite(mlflow_local, config):
     assert run.data.tags["data_hash"] == DATA_HASH
     assert run.data.tags["git_commit"] == "abc123"
     assert len(run.data.tags["config_hash"]) == 64
-    assert "feature_version" in run.data.tags
+    assert run.data.tags["feature_version"] == FEATURE_VERSION
     assert run.data.tags["comparison_status"] == "no_champion"
     assert run.data.tags["promotion_decision"] == config["mlflow"]["champion_alias"]
 

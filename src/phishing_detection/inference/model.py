@@ -2,11 +2,12 @@ import os
 
 import mlflow
 import mlflow.sklearn
+import numpy as np
 import pandas as pd
 from mlflow.tracking import MlflowClient
 
 from phishing_detection.config import load_config
-from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
 
 # ==========================================
 # 1. CONFIGURATION
@@ -45,7 +46,29 @@ def load_champion_model():
 
     model = mlflow.sklearn.load_model(model_uri)
 
+    check_feature_compatibility(model)
+
     return model, str(model_version.version)
+
+
+def check_feature_compatibility(model) -> None:
+    """Refuse un modèle entraîné sur d'autres features que celles calculées par l'API.
+
+    Sans ce contrôle, un @champion entraîné avec les features v0 répondrait avec des
+    colonnes mal alignées (ou planterait à chaque /predict) au lieu d'échouer au démarrage.
+    Les modèles sans noms de colonnes enregistrés (entraînés sur un tableau numpy) passent.
+    """
+    expected = getattr(model, "feature_names_in_", None)
+    if not isinstance(expected, np.ndarray):
+        return
+    if list(expected) != FEATURE_NAMES:
+        missing = sorted(set(expected) - set(FEATURE_NAMES))
+        extra = sorted(set(FEATURE_NAMES) - set(expected))
+        raise RuntimeError(
+            "Le modèle @champion n'utilise pas les features de l'API "
+            f"(version {FEATURE_VERSION}). Absentes de l'API : {missing or 'aucune'} ; "
+            f"inconnues du modèle : {extra or 'aucune'}. Réentraîner le modèle."
+        )
 
 
 # ==========================================
