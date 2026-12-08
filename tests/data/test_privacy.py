@@ -131,3 +131,42 @@ def test_nothing_detectable_after_masking(url):
 
 def test_encoded_data_falls_back_to_origin_only():
     assert mask_url("https://a.test/path?e=jean%40mail.test") == "https://a.test/***"
+
+
+# Les 5 cas trouvés par Nassim à la relecture de la #54 (régression).
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        ("https://alice%40mail.test/path", "***"),
+        ("https://a.test/?name=FakePerson123", "https://a.test/?name=***"),
+        ("https://a.test/?customer_id=12345678", "https://a.test/?customer_id=***"),
+        ("https://a.test/reset/FakeToken123", "https://a.test/reset/***"),
+        ("https://a.test/?password=FakeSecret ExtraSecret", "https://a.test/?password=***"),
+    ],
+)
+def test_review_cases_are_masked(url, expected):
+    masked = mask_url(url)
+    assert masked == expected
+    assert "Fake" not in masked and "alice" not in masked and "12345678" not in masked
+    assert not detect_sensitive_patterns(masked.replace("=***", "="))
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://paypal.com.secure-login.xyz/login/index.php",
+        "https://a.test/verify/account",
+        "https://a.test/?keyword=shoes&username_hint=1",
+        "https://a.test/blog/2024/12/article",
+    ],
+)
+def test_ordinary_paths_and_parameters_are_kept(url):
+    """Le masquage ne doit pas cacher ce qui sert à comprendre une URL de phishing."""
+    assert mask_url(url) == url
+
+
+@pytest.mark.parametrize("url", ["https://[bad/?email=a@b.test", "not a url a@b.test", "%40%40"])
+def test_malformed_urls_never_leak(url):
+    masked = mask_url(url)
+    assert "a@b.test" not in masked
+    assert not detect_sensitive_patterns(masked.replace("=***", "="))

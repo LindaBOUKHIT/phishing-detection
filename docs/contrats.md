@@ -305,8 +305,10 @@ Réponse `200` :
 - **RGPD (TICKET-92)** : le modèle prédit sur l'URL complète, mais l'`url` enregistrée et renvoyée
   (`/predict`, `/history`) est masquée par `mask_url` (`data/privacy.py`) : e-mails, mots de passe,
   jetons, clés, téléphones et paramètres personnels deviennent `***`
-  (`?email=jean@mail.com` → `?email=***`). Si une donnée reste détectable (ex. encodée en `%40`),
-  seuls le schéma et l'hôte sont gardés (`https://site.com/***`). Les features stockées sont
+  (`?email=jean@mail.com` → `?email=***`), ainsi que les paramètres d'identité (`name`,
+  `customer_id`…) et les jetons dans le chemin (`/reset/<jeton>` → `/reset/***`). Si une donnée
+  reste détectable (ex. encodée en `%40`), seuls le schéma et l'hôte sont gardés
+  (`https://site.com/***`), et si l'hôte lui-même est suspect, l'URL devient `***`. Les features stockées sont
   celles de l'URL complète.
 
 ### `GET /history?limit=20` (TICKET-74)
