@@ -16,3 +16,5 @@ model:
 inference:
   phishing_threshold: 0.5
 ```
+
+**Note :** Les résultats présentés ont été obtenus avec les 13 features v1, incluant `is_https`. Les expériences seront relancées avec les 12 features v2, après la suppression de `is_https` dans le TICKET-93, afin d'actualiser les métriques de la carte du modèle.
