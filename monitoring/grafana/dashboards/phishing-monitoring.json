@@ -167,7 +167,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT max(computed_at) AS \"Calculé le\" FROM drift"
+          "rawSql": "SELECT extract(epoch from max(computed_at)) * 1000 AS \"Calculé le\" FROM drift"
         }
       ],
       "fieldConfig": {

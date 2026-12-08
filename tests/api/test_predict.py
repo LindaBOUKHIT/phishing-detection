@@ -69,7 +69,8 @@ def test_predict(client):
 
 
 def test_predict_legitimate(client):
-    app.state.model.predict_proba.return_value = np.array([[0.10, 0.90]])
+    model, _ = app.state.model_manager.get_model()
+    model.predict_proba.return_value = np.array([[0.10, 0.90]])
 
     response = client.post(
         "/predict",
@@ -199,7 +200,8 @@ def test_health_model_unavailable():
 
 
 def test_prediction_error(client):
-    app.state.model.predict_proba.side_effect = RuntimeError("Erreur interne du modèle")
+    model, _ = app.state.model_manager.get_model()
+    model.predict_proba.side_effect = RuntimeError("Erreur interne du modèle")
 
     response = client.post(
         "/predict",
