@@ -3,7 +3,8 @@
 1. Si le dataset PhiUSIIL (v0) n'est pas dans S3 : le télécharger depuis UCI et l'envoyer.
 2. Si le dataset enrichi (v1) n'est pas dans S3 : le télécharger depuis la Release GitHub,
    vérifier son SHA-256 et l'envoyer.
-3. S'il n'y a pas de modèle @champion dans MLflow : entraîner le premier modèle sur le dataset v1.
+3. S'il n'y a pas de modèle @champion dans MLflow : entraîner le premier modèle
+   (sur TRAINING_DATASET_VERSION).
 
 Relancé, il ne refait rien : tout existe déjà.
 """
@@ -37,6 +38,9 @@ RELEASE_URL = (
     "dataset-v1.1.0/partitions.csv.gz"
 )
 DOWNLOAD_TIMEOUT = 300
+# v0 en attendant un modèle v1 qui passe les seuils de config.yaml (le modèle actuel sur v1 :
+# accuracy 0.77, F1 0.69, donc pas de @champion). Passer à "v1" quand ce sera le cas.
+TRAINING_DATASET_VERSION = "v0"
 
 
 def dataset_exists(s3_client: S3Client, data_config: DataConfig) -> bool:
@@ -102,8 +106,8 @@ def main() -> None:
     if champion_exists(config):
         print("Modèle @champion déjà présent : pas d'entraînement.")
     else:
-        print("Pas de modèle @champion : entraînement du premier modèle.")
-        version, promoted = register(config, dataset_version="v1")
+        print(f"Pas de modèle @champion : entraînement sur le dataset {TRAINING_DATASET_VERSION}.")
+        version, promoted = register(config, dataset_version=TRAINING_DATASET_VERSION)
         print(f"Version {version} enregistrée, champion : {promoted}")
 
 

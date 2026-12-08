@@ -34,7 +34,7 @@ def test_first_launch_uploads_and_trains(monkeypatch: pytest.MonkeyPatch, calls:
 
     bootstrap.main()
 
-    assert calls == ["upload v0", "upload b'v1'", "register v1"]
+    assert calls == ["upload v0", "upload b'v1'", f"register {bootstrap.TRAINING_DATASET_VERSION}"]
 
 
 def test_second_launch_does_nothing(monkeypatch: pytest.MonkeyPatch, calls: list[str]) -> None:
