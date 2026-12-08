@@ -291,9 +291,13 @@ Réponse `200` :
   plus faible influence, qui expliquent **le verdict rendu** (pourquoi phishing, ou pourquoi légitime).
   - Calcul (`inference/explain.py`) : pour un modèle linéaire, contribution = coefficient × valeur
     transformée par le pipeline. Avec un `StandardScaler`, c'est l'écart à l'URL moyenne du train.
+  - Pour tout autre modèle (gradient boosting, forêt…, TICKET-95) : chaque feature est remplacée par
+    sa médiane du train, enregistrée dans le modèle à l'entraînement (attribut `feature_reference_`) ;
+    contribution = log-odds de phishing de l'URL − log-odds avec cette feature à la médiane.
   - `feature` est un nom de `FEATURE_NAMES` (C2) ; `message` est une phrase lisible en français.
-  - Liste **vide** si le modèle n'a pas de coefficients (ex. `DummyClassifier`) ou si le calcul échoue :
-    une explication ne fait jamais échouer une prédiction.
+  - Liste **vide** si le modèle n'a ni coefficients ni médiane enregistrée (ex. `DummyClassifier`,
+    modèle entraîné avant TICKET-95), si aucune feature seule ne fait bouger la proba vers le verdict,
+    ou si le calcul échoue : une explication ne fait jamais échouer une prédiction.
 
 - Chaque appel est enregistré dans la table `predictions` (C6, TICKET-47) : `prediction_id` est
   son `id`. Il vaut `null` seulement si la base est indisponible (la prédiction n'est alors pas

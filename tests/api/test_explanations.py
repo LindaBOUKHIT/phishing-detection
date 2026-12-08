@@ -89,3 +89,73 @@ def test_explanation_failure_does_not_break_the_prediction(client):
     assert response.status_code == 200
     assert response.json()["explanations"] == []
     assert response.json()["label"] in {"phishing", "legitimate"}
+
+
+# --- Gradient boosting enregistré puis rechargé par MLflow (TICKET-95) ----------------
+
+# Type d'arbre que skops (format de sauvegarde de MLflow 3) refuse sans autorisation explicite.
+TREE_PREDICTOR = "sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor"
+
+
+@pytest.fixture(scope="module")
+def gradient_boosting_from_mlflow(tmp_path_factory):
+    """Gradient boosting entraîné comme le fera train.py, sauvegardé puis rechargé par MLflow."""
+    import mlflow.sklearn
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    from phishing_detection.inference.explain import attach_reference
+    from tests.inference.test_explain import _synthetic_urls
+
+    urls, labels = _synthetic_urls(seed=1)
+    x = pd.DataFrame([compute_features(url) for url in urls], columns=FEATURE_NAMES)
+    model = Pipeline(
+        [
+            ("preprocessor", StandardScaler()),
+            ("classifier", HistGradientBoostingClassifier(max_iter=300, random_state=0)),
+        ]
+    ).fit(x, labels)
+    attach_reference(model, x)
+
+    path = tmp_path_factory.mktemp("mlflow") / "model"
+    mlflow.sklearn.save_model(
+        model,
+        str(path),
+        skops_trusted_types=[TREE_PREDICTOR],
+        pip_requirements=["scikit-learn"],  # évite l'inférence des dépendances, lente
+    )
+    return mlflow.sklearn.load_model(str(path))
+
+
+def test_reference_survives_mlflow_round_trip(gradient_boosting_from_mlflow):
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    from phishing_detection.inference.explain import REFERENCE_ATTRIBUTE
+
+    model = gradient_boosting_from_mlflow
+    assert isinstance(model.named_steps["classifier"], HistGradientBoostingClassifier)
+    reference = getattr(model, REFERENCE_ATTRIBUTE)
+    assert list(reference) == FEATURE_NAMES
+    assert all(isinstance(value, float) for value in reference.values())
+
+
+@pytest.mark.parametrize(
+    ("url", "label"),
+    [
+        ("http://paypa1-secure-login.com/verify", "phishing"),
+        ("https://www.wikipedia.org", "legitimate"),
+    ],
+)
+def test_predict_explains_a_gradient_boosting_champion(gradient_boosting_from_mlflow, url, label):
+    """/predict avec un @champion gradient boosting rechargé de MLflow : explications C5."""
+    from phishing_detection.inference.explain import explain_prediction
+
+    model = gradient_boosting_from_mlflow
+    with patch("phishing_detection.inference.main.load_champion_model", return_value=(model, "8")):
+        with TestClient(app) as client:
+            response = client.post("/predict", json={"url": url})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["label"] == label
+    assert 1 <= len(body["explanations"]) <= 3
+    assert body["explanations"] == explain_prediction(model, compute_features(url), label)
