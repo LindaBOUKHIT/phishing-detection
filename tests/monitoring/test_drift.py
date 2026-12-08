@@ -35,7 +35,6 @@ def test_build_features_frame_has_feature_columns_in_order():
     frame = build_features_frame(["https://a.com", "http://b.c.d"])
     assert list(frame.columns) == FEATURE_NAMES
     assert frame.loc[1, "num_dots"] == 2
-    assert frame.loc[0, "is_https"] == 1
 
 
 @pytest.mark.parametrize(
@@ -74,8 +73,8 @@ def test_load_current_reads_latest_predictions(engine):
     current = load_current(engine, window=4)
     assert list(current.columns) == FEATURE_NAMES
     assert len(current) == 4
-    # les 3 plus récentes sont les URLs en dérive (sans HTTPS)
-    assert current["is_https"].tolist()[:3] == [0, 0, 0]
+    # les 3 plus récentes sont les URLs en dérive (beaucoup de points dans l'hôte)
+    assert all(dots >= 5 for dots in current["num_dots"].tolist()[:3])
 
 
 def test_write_drift_adds_one_row_per_feature_plus_dataset(engine):

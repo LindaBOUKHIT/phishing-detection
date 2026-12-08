@@ -45,10 +45,6 @@ MESSAGES: dict[str, tuple[Message, Message]] = {
         lambda v: f"L'URL contient beaucoup de points ({_count(v)})",
         lambda v: f"L'URL contient peu de points ({_count(v)})",
     ),
-    "is_https": (
-        lambda v: "L'URL utilise une connexion sécurisée (HTTPS)",
-        lambda v: "L'URL n'utilise pas de connexion sécurisée (HTTPS)",
-    ),
     "num_subdomains": (
         lambda v: f"L'adresse empile les sous-domaines ({_count(v)})",
         lambda v: (
