@@ -99,6 +99,28 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
 
+  # Premier lancement : dataset dans S3 + premier modèle @champion (TICKET-68).
+  # Relancé, il ne refait rien.
+  init:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    depends_on:
+      mlflow:
+        condition: service_healthy
+      create-buckets:
+        condition: service_completed_successfully
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      S3_ENDPOINT_URL: http://rustfs:9000
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_S3_ENDPOINT_URL: http://rustfs:9000
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      GIT_PYTHON_REFRESH: quiet
+      PYTHONUNBUFFERED: "1"
+    command: python -m phishing_detection.bootstrap
+
   drift:
     build:
       context: .
@@ -106,8 +128,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      create-buckets:
-        condition: service_completed_successfully
+      init:
+        condition: service_completed_successfully  # le dataset de référence est dans S3
     env_file: .env                 # identifiants S3 / PostgreSQL
     environment:
       POSTGRES_HOST: postgres      # nom du service, port interne du conteneur
@@ -127,6 +149,8 @@ services:
         condition: service_healthy
       mlflow:
         condition: service_healthy
+      init:
+        condition: service_completed_successfully
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
       MLFLOW_S3_ENDPOINT_URL: http://rustfs:9000
@@ -152,7 +176,6 @@ services:
       - api
     ports:
       - "${FRONT_PORT:-8080}:80"
-
 
 volumes:
   postgres-data:

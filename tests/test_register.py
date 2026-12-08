@@ -55,7 +55,7 @@ def mlflow_local(mlflow_dir, monkeypatch):
     previous_uri = mlflow.get_tracking_uri()
     monkeypatch.chdir(directory)
     monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
-    monkeypatch.setattr(register_module, "load_data_config", lambda: object())
+    monkeypatch.setattr(register_module, "load_data_config", lambda **_: object())
     monkeypatch.setattr(register_module, "get_s3_client", lambda _config: object())
     monkeypatch.setattr(register_module, "load_dataset", lambda *_args: _dataset())
     monkeypatch.setattr(register_module, "get_dataset_hash", lambda *_args: DATA_HASH)
