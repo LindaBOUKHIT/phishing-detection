@@ -51,7 +51,7 @@ def test_registry_records_both_promotion_decisions(
     x_train = x_test.copy()
     weak_labels = [0] * 8 + [1] * 12
     strong_labels = [0] * 10 + [1] * 10
-    candidates = iter((weak_labels, weak_labels, strong_labels))
+    candidates = iter((weak_labels, weak_labels, strong_labels, strong_labels))
 
     def fit_candidate(*_: object) -> tuple[Pipeline, pd.DataFrame, pd.Series]:
         pipeline = Pipeline([("classifier", LogisticRegression(C=100.0))])
@@ -75,5 +75,19 @@ def test_registry_records_both_promotion_decisions(
         assert run.data.metrics["champion_f1"] == rejected_run.data.metrics["f1"]
         assert run.data.metrics["f1"] > run.data.metrics["champion_f1"]
         assert rejected_run.data.tags["promotion_decision"] == "challenger"
+
+        x_train = x_train.assign(new_feature=0)
+        x_test = x_test.assign(new_feature=0)
+        monkeypatch.setattr(registry, "FEATURE_NAMES", [*FEATURE_NAMES, "new_feature"])
+        monkeypatch.setattr(
+            registry, "compute_features", lambda url: dict.fromkeys(registry.FEATURE_NAMES, 0)
+        )
+        assert registry.register(config) == ("4", True)
+        migrated = client.get_model_version_by_alias(name, "champion")
+        assert str(migrated.version) == "4"
+        migration_run = client.get_run(migrated.run_id)
+        assert migration_run.data.tags["comparison_status"] == "incompatible_champion_features"
+        assert migration_run.data.tags["promotion_decision"] == "champion"
+        assert "champion_f1" not in migration_run.data.metrics
     finally:
         mlflow.set_tracking_uri(old_uri)

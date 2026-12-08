@@ -71,9 +71,7 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
             else:
                 status = "incompatible_champion_features"
 
-    promoted = status != "incompatible_champion_features" and should_promote(
-        metrics, config["threshold"], champion_f1
-    )
+    promoted = should_promote(metrics, config["threshold"], champion_f1)
     with mlflow.start_run():
         mlflow.log_params(model.named_steps["classifier"].get_params())
         mlflow.log_param("test_size", config["data"]["test_size"])
