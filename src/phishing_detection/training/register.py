@@ -1,5 +1,6 @@
 """Train, evaluate, and register the phishing classifier in MLflow."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -42,14 +43,15 @@ def get_git_commit() -> str:
         return "unknown"
 
 
-def register(config: dict[str, Any]) -> tuple[str, bool]:
+def register(config: dict[str, Any], *, dataset_version: str = "v0") -> tuple[str, bool]:
     """Register a model version and update the champion alias if it qualifies."""
-    data_config = load_data_config()
+    data_config = load_data_config(dataset_version=dataset_version)
     s3_client = get_s3_client(data_config)
     dataset = load_dataset(s3_client, data_config)
     data_hash = get_dataset_hash(s3_client, data_config)
-    model, x_test, y_test = fit_with_test_set(dataset, config)
-    metrics = evaluate(model, x_test, y_test)
+    model, x_holdout, y_holdout = fit_with_test_set(dataset, config)
+    metrics = evaluate(model, x_holdout, y_holdout)
+    evaluation_split = "validation" if dataset_version == "v1" else "test"
 
     tracking_uri = os.environ.get("MLFLOW_TRACKING_URI")
     if not tracking_uri:
@@ -74,9 +76,9 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
         if alias in registered.aliases:
             champion_version = client.get_model_version_by_alias(name, alias).version
             champion = mlflow.sklearn.load_model(f"models:/{name}/{champion_version}")
-            champion_columns = getattr(champion, "feature_names_in_", x_test.columns)
-            if list(champion_columns) == list(x_test.columns):
-                champion_metrics = evaluate(champion, x_test, y_test)
+            champion_columns = getattr(champion, "feature_names_in_", x_holdout.columns)
+            if list(champion_columns) == list(x_holdout.columns):
+                champion_metrics = evaluate(champion, x_holdout, y_holdout)
                 champion_f1 = champion_metrics["f1"]
                 status = "compared"
             else:
@@ -85,7 +87,9 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
     promoted = should_promote(metrics, config["threshold"], champion_f1)
     with mlflow.start_run():
         mlflow.log_params(model.named_steps["classifier"].get_params())
-        mlflow.log_param("test_size", config["data"]["test_size"])
+        mlflow.log_param("evaluation_rows", len(y_holdout))
+        if dataset_version == "v0":
+            mlflow.log_param("test_size", config["data"]["test_size"])
         mlflow.log_metrics(metrics)
         if status == "compared":
             mlflow.log_metrics(
@@ -97,7 +101,9 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
                 "data_hash": data_hash,
                 "git_commit": commit,
                 "config_hash": config_hash,
-                "feature_version": "v0",
+                "dataset_version": dataset_version,
+                "feature_version": tracking_config["feature_version"],
+                "evaluation_split": evaluation_split,
             }
         )
         # Copie de la config utilisée, visible dans les artefacts du run.
@@ -116,8 +122,11 @@ def register(config: dict[str, Any]) -> tuple[str, bool]:
 def main() -> None:
     """Run the registration workflow from the command line."""
     os.environ.setdefault("MLFLOW_SUPPRESS_PRINTING_URL_TO_STDOUT", "true")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-version", choices=("v0", "v1"), default="v0")
+    args = parser.parse_args()
     config = load_config()
-    version, promoted = register(config)
+    version, promoted = register(config, dataset_version=args.dataset_version)
     name = config["mlflow"]["registered_model"]
     alias = config["mlflow"]["champion_alias"]
     challenger_alias = config["mlflow"]["challenger_alias"]

@@ -41,7 +41,12 @@ def test_registry_records_both_promotion_decisions(
     monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", str(tmp_path / "artifacts"))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(registry, "check_output", lambda *args, **kwargs: "test-commit")
-    monkeypatch.setattr(registry, "load_data_config", lambda: None)
+    dataset_versions = []
+
+    def load_data_config(*, dataset_version: str) -> None:
+        dataset_versions.append(dataset_version)
+
+    monkeypatch.setattr(registry, "load_data_config", load_data_config)
     monkeypatch.setattr(registry, "get_s3_client", lambda *_: None)
     monkeypatch.setattr(registry, "load_dataset", lambda *_: pd.DataFrame())
     monkeypatch.setattr(registry, "get_dataset_hash", lambda *_: "test-data-hash")
@@ -85,13 +90,21 @@ def test_registry_records_both_promotion_decisions(
         monkeypatch.setattr(
             registry, "compute_features", lambda url: dict.fromkeys(registry.FEATURE_NAMES, 0)
         )
-        assert registry.register(config) == ("4", True)
+        assert registry.register(config, dataset_version="v1") == ("4", True)
         migrated = client.get_model_version_by_alias(name, "champion")
         assert str(migrated.version) == "4"
         migration_run = client.get_run(migrated.run_id)
         assert migration_run.data.tags["comparison_status"] == "incompatible_champion_features"
         assert migration_run.data.tags["promotion_decision"] == "champion"
         assert "champion_f1" not in migration_run.data.metrics
+        assert dataset_versions == ["v0", "v0", "v0", "v1"]
+        assert rejected_run.data.tags["evaluation_split"] == "test"
+        assert rejected_run.data.params["test_size"] == str(config["data"]["test_size"])
+        assert migration_run.data.tags["dataset_version"] == "v1"
+        assert migration_run.data.tags["feature_version"] == config["mlflow"]["feature_version"]
+        assert migration_run.data.tags["evaluation_split"] == "validation"
+        assert migration_run.data.params["evaluation_rows"] == str(len(y_test))
+        assert "test_size" not in migration_run.data.params
     finally:
         mlflow.set_tracking_uri(old_uri)
 
