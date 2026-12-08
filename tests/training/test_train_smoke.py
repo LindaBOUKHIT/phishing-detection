@@ -7,6 +7,7 @@ from sklearn.preprocessing import StandardScaler
 from phishing_detection.config import load_config
 from phishing_detection.data import DatasetValidationError
 from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.inference.explain import REFERENCE_ATTRIBUTE
 from phishing_detection.training.train import train
 
 
@@ -190,3 +191,30 @@ def test_partitioned_dataset_rejects_invalid_structure_before_cleaning(problem):
         dataset = dataset.drop(columns="split")
     with pytest.raises(DatasetValidationError):
         train(dataset, load_config())
+
+
+def test_explanation_reference_is_the_train_median():
+    """La référence des explications vient du train seul (pas de fuite du holdout)."""
+    config = load_config()
+    dataset = pd.DataFrame(
+        {
+            "URL": (
+                ["http://" + "a" * i + ".test" for i in range(1, 21)]
+                + ["https://" + "b" * i + ".test" for i in range(21, 41)]
+            ),
+            "label": [0] * 20 + [1] * 20,
+        }
+    )
+    rows = [compute_features(url) for url in dataset["URL"]]
+    features = pd.DataFrame(rows, columns=FEATURE_NAMES)
+    x_train, _, _, _ = train_test_split(
+        features,
+        dataset["label"],
+        test_size=config["data"]["test_size"],
+        random_state=config["data"]["random_state"],
+        stratify=dataset["label"],
+    )
+
+    model, _ = train(dataset, config)
+
+    assert getattr(model, REFERENCE_ATTRIBUTE) == x_train.median().to_dict()

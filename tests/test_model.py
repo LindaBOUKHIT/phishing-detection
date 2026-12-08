@@ -107,7 +107,6 @@ def test_features_order():
 
     assert features.iloc[0]["url_length"] == len(url)
     assert features.iloc[0]["num_dots"] == 2
-    assert features.iloc[0]["is_https"] == 1
 
 
 # ==========================================
@@ -140,12 +139,8 @@ def mock_registry(monkeypatch):
     )
 
     with (
-        patch(
-            "phishing_detection.inference.model.mlflow.set_tracking_uri"
-        ),
-        patch(
-            "phishing_detection.inference.model.MlflowClient"
-        ) as mock_client,
+        patch("phishing_detection.inference.model.mlflow.set_tracking_uri"),
+        patch("phishing_detection.inference.model.MlflowClient") as mock_client,
     ):
         yield mock_client.return_value
 
@@ -153,9 +148,7 @@ def mock_registry(monkeypatch):
 def test_mlflow_connection_error(mock_registry):
     """MLflow est inaccessible."""
 
-    mock_registry.get_model_version_by_alias.side_effect = (
-        ConnectionError("Connexion refusée")
-    )
+    mock_registry.get_model_version_by_alias.side_effect = ConnectionError("Connexion refusée")
 
     with pytest.raises(
         MLflowUnavailableError,
@@ -167,11 +160,9 @@ def test_mlflow_connection_error(mock_registry):
 def test_mlflow_registry_error(mock_registry):
     """Le registre MLflow renvoie une erreur interne."""
 
-    mock_registry.get_model_version_by_alias.side_effect = (
-        MlflowException(
-            "Erreur interne du registre",
-            error_code=INTERNAL_ERROR,
-        )
+    mock_registry.get_model_version_by_alias.side_effect = MlflowException(
+        "Erreur interne du registre",
+        error_code=INTERNAL_ERROR,
     )
 
     with pytest.raises(
@@ -184,11 +175,9 @@ def test_mlflow_registry_error(mock_registry):
 def test_registered_model_not_found(mock_registry):
     """Le modèle enregistré n'existe pas."""
 
-    mock_registry.get_model_version_by_alias.side_effect = (
-        MlflowException(
-            "Registered model not found",
-            error_code=RESOURCE_DOES_NOT_EXIST,
-        )
+    mock_registry.get_model_version_by_alias.side_effect = MlflowException(
+        "Registered model not found",
+        error_code=RESOURCE_DOES_NOT_EXIST,
     )
 
     with pytest.raises(
@@ -201,11 +190,9 @@ def test_registered_model_not_found(mock_registry):
 def test_champion_alias_not_found(mock_registry):
     """Le modèle existe, mais aucun alias champion n'est défini."""
 
-    mock_registry.get_model_version_by_alias.side_effect = (
-        MlflowException(
-            "Registered model alias champion not found",
-            error_code=INVALID_PARAMETER_VALUE,
-        )
+    mock_registry.get_model_version_by_alias.side_effect = MlflowException(
+        "Registered model alias champion not found",
+        error_code=INVALID_PARAMETER_VALUE,
     )
 
     with pytest.raises(
@@ -219,9 +206,7 @@ def test_champion_alias_not_found(mock_registry):
 def test_model_loading_error(mock_load_model):
     """Le téléchargement du modèle échoue."""
 
-    mock_load_model.side_effect = RuntimeError(
-        "Artefact inaccessible"
-    )
+    mock_load_model.side_effect = RuntimeError("Artefact inaccessible")
 
     with pytest.raises(
         ModelLoadingError,
@@ -229,9 +214,7 @@ def test_model_loading_error(mock_load_model):
     ):
         load_model_version("3")
 
-    mock_load_model.assert_called_once_with(
-        "models:/phishing-url-classifier/3"
-    )
+    mock_load_model.assert_called_once_with("models:/phishing-url-classifier/3")
 
 
 @patch("phishing_detection.inference.model.load_model_version")
@@ -242,9 +225,7 @@ def test_no_download_when_champion_unavailable(
 ):
     """Aucun téléchargement si le champion est indisponible."""
 
-    mock_get_version.side_effect = ChampionNotFoundError(
-        "Aucun modèle @champion disponible"
-    )
+    mock_get_version.side_effect = ChampionNotFoundError("Aucun modèle @champion disponible")
 
     with pytest.raises(ChampionNotFoundError):
         load_champion_model()

@@ -1,13 +1,18 @@
-"""Explications des prédictions (TICKET-72) : quelles features ont le plus pesé.
+"""Explications des prédictions (TICKET-72, TICKET-95) : quelles features ont le plus pesé.
 
-Pour un modèle linéaire (régression logistique, avec ou sans mise à l'échelle), la contribution
-d'une feature au score est ``coefficient × valeur transformée``. Avec un ``StandardScaler``, la
-valeur transformée vaut 0 pour une URL « moyenne » du train : la contribution mesure donc
-l'écart à cette URL moyenne.
+Deux méthodes, qui donnent toutes deux une contribution par feature (> 0 : pousse vers phishing) :
+
+- **Modèle linéaire** (régression logistique, avec ou sans ``StandardScaler``) : contribution
+  exacte ``coefficient × valeur transformée``. Avec un ``StandardScaler``, la valeur transformée
+  vaut 0 pour l'URL moyenne du train : la contribution mesure l'écart à cette URL moyenne.
+- **Tout autre modèle** (gradient boosting, forêt aléatoire…) : on remplace une feature à la fois
+  par sa valeur de référence (médiane du train, enregistrée dans le modèle à l'entraînement par
+  :func:`attach_reference`) et on mesure de combien la probabilité de phishing change
+  (en log-odds, pour rester lisible quand la proba est proche de 0 ou de 1).
 
 On garde les features qui poussent le plus vers le verdict rendu (phishing ou légitime) et on
-les traduit en phrases lisibles. Si le modèle n'a pas de coefficients (ex. ``DummyClassifier``),
-il n'y a pas d'explication : la liste est vide, la prédiction n'est jamais bloquée.
+les traduit en phrases lisibles. Sans coefficients ni référence (ex. ``DummyClassifier``, ancien
+modèle), la liste est vide : la prédiction n'est jamais bloquée.
 """
 
 from __future__ import annotations
@@ -23,6 +28,9 @@ from phishing_detection.features import FEATURE_NAMES
 
 PHISHING_LABEL = 0  # contrat C4 : 0 = phishing, 1 = légitime
 MAX_EXPLANATIONS = 3
+# Attribut posé sur le modèle entraîné : {feature: médiane du train}. Il est sérialisé avec le
+# modèle dans MLflow, donc l'API le retrouve au chargement du @champion.
+REFERENCE_ATTRIBUTE = "feature_reference_"
 
 
 def _count(value: float) -> int:
@@ -44,10 +52,6 @@ MESSAGES: dict[str, tuple[Message, Message]] = {
     "num_dots": (
         lambda v: f"L'URL contient beaucoup de points ({_count(v)})",
         lambda v: f"L'URL contient peu de points ({_count(v)})",
-    ),
-    "is_https": (
-        lambda v: "L'URL utilise une connexion sécurisée (HTTPS)",
-        lambda v: "L'URL n'utilise pas de connexion sécurisée (HTTPS)",
     ),
     "num_subdomains": (
         lambda v: f"L'adresse empile les sous-domaines ({_count(v)})",
@@ -127,13 +131,14 @@ def describe(feature: str, value: float, high: bool) -> str:
     return f"La caractéristique « {feature} » a pesé dans le verdict"
 
 
-def feature_contributions(model: Any, features: pd.DataFrame) -> pd.DataFrame | None:
-    """Contribution de chaque feature au score phishing, pour une seule URL.
+def attach_reference(model: Any, x_train: pd.DataFrame) -> None:
+    """Garde dans ``model`` la médiane du train de chaque feature (référence des explications)."""
+    medians = x_train[FEATURE_NAMES].median()
+    setattr(model, REFERENCE_ATTRIBUTE, {name: float(medians[name]) for name in FEATURE_NAMES})
 
-    Renvoie un DataFrame indexé par feature avec ``contribution`` (> 0 : pousse vers phishing)
-    et ``transformed`` (valeur vue par le classifieur), ou ``None`` si le modèle n'est pas
-    linéaire binaire.
-    """
+
+def _linear_contributions(model: Any, features: pd.DataFrame) -> pd.DataFrame | None:
+    """Contributions exactes d'un modèle linéaire binaire, ou ``None`` si ce n'en est pas un."""
     estimator = model.steps[-1][1] if isinstance(model, Pipeline) else model
     coef = getattr(estimator, "coef_", None)
     classes = getattr(estimator, "classes_", None)
@@ -162,6 +167,69 @@ def feature_contributions(model: Any, features: pd.DataFrame) -> pd.DataFrame | 
         {"contribution": sign * coef[0] * values, "transformed": values},
         index=list(features.columns),
     )
+
+
+def _reference(model: Any, columns: list[str]) -> np.ndarray | None:
+    """Valeurs de référence enregistrées dans le modèle, dans l'ordre de ``columns``."""
+    reference = getattr(model, REFERENCE_ATTRIBUTE, None)
+    if not isinstance(reference, dict) or not set(columns) <= set(reference):
+        return None
+    try:
+        values = np.array([reference[name] for name in columns], dtype=float)
+    except (TypeError, ValueError):
+        return None
+    return values if np.isfinite(values).all() else None
+
+
+def _replacement_contributions(model: Any, features: pd.DataFrame) -> pd.DataFrame | None:
+    """Contributions de n'importe quel classifieur à ``predict_proba``, feature par feature.
+
+    Ligne 0 : l'URL telle quelle ; ligne i + 1 : la même URL où la feature i prend sa valeur de
+    référence. Contribution = log-odds de phishing de l'URL − log-odds avec la feature
+    « neutralisée » (> 0 : la vraie valeur de la feature pousse vers phishing).
+    Une seule prédiction groupée par appel, donc le coût reste faible.
+    """
+    columns = list(features.columns)
+    reference = _reference(model, columns)
+    classes = getattr(model, "classes_", None)
+    if reference is None or classes is None:
+        return None
+    try:
+        classes = list(classes)
+    except TypeError:
+        return None
+    if len(classes) != 2 or PHISHING_LABEL not in classes:
+        return None
+
+    values = features.to_numpy(dtype=float)[0]
+    rows = np.tile(values, (len(columns) + 1, 1))
+    rows[np.arange(1, len(columns) + 1), np.arange(len(columns))] = reference
+    try:
+        proba = np.asarray(model.predict_proba(pd.DataFrame(rows, columns=columns)), dtype=float)
+    except Exception:  # explication en option : ne jamais faire échouer /predict
+        return None
+    # En log-odds plutôt qu'en probabilité : près de 0 ou 1, la proba sature et des écarts réels
+    # (0,9990 → 0,9999) y paraîtraient nuls.
+    phishing = np.clip(proba[:, classes.index(PHISHING_LABEL)], 1e-9, 1 - 1e-9)
+    log_odds = np.log(phishing / (1 - phishing))
+    return pd.DataFrame(
+        # « transformed » : écart à la référence, son signe dit si la valeur est élevée ou faible.
+        {"contribution": log_odds[0] - log_odds[1:], "transformed": values - reference},
+        index=columns,
+    )
+
+
+def feature_contributions(model: Any, features: pd.DataFrame) -> pd.DataFrame | None:
+    """Contribution de chaque feature au score phishing, pour une seule URL.
+
+    Renvoie un DataFrame indexé par feature avec ``contribution`` (> 0 : pousse vers phishing)
+    et ``transformed`` (> 0 : valeur au-dessus de l'URL de référence), ou ``None`` si le modèle
+    ne peut pas être expliqué.
+    """
+    linear = _linear_contributions(model, features)
+    if linear is not None:
+        return linear
+    return _replacement_contributions(model, features)
 
 
 def explain_prediction(model: Any, features: dict[str, float], label: str) -> list[dict[str, str]]:
