@@ -1,4 +1,9 @@
-"""Features lexicales URL v1, conformes au contrat C2 et au notebook TICKET-53."""
+"""Features lexicales URL v2, conformes au contrat C2 et au notebook TICKET-53.
+
+v2 (TICKET-93) : is_https retirée. Dans nos sources, presque tous les sites légitimes sont
+en https et la plupart des phishing en http, alors qu'en vrai beaucoup de phishing sont en
+https : le modèle apprenait « https = site sûr ».
+"""
 
 from __future__ import annotations
 
@@ -10,10 +15,12 @@ from urllib.parse import urlsplit
 
 import tldextract
 
+# Version du jeu de features (tag MLflow feature_version). À changer si la liste change.
+FEATURE_VERSION = "v2"
+
 FEATURE_NAMES: list[str] = [
     "url_length",
     "num_dots",
-    "is_https",
     "num_subdomains",
     "tld_length",
     "tld_is_com",
@@ -93,11 +100,11 @@ def _host_features(host: str) -> tuple[int, str]:
 
 
 def compute_features(url: str) -> dict[str, float]:
-    """Calcule les 13 features C2 v1, sans réseau ni modification de l'URL brute.
+    """Calcule les 12 features C2 v2, sans réseau ni modification de l'URL brute.
 
-    Les 11 compteurs/indicateurs sont des int ; les deux mesures continues
+    Les 10 compteurs/indicateurs sont des int ; les deux mesures continues
     sont des float. Un parsing invalide n'empêche pas les mesures lexicales.
-    Les trois premières features conservent exactement les conventions v0.
+    Les deux premières features conservent exactement les conventions v0.
     """
     host, query = _parse_url(url)
     subdomains, tld = _host_features(host)
@@ -112,7 +119,6 @@ def compute_features(url: str) -> dict[str, float]:
     return {
         "url_length": length,
         "num_dots": counts["."],
-        "is_https": int(url.startswith("https://")),
         "num_subdomains": subdomains,
         "tld_length": len(tld),
         "tld_is_com": int(tld == "com"),

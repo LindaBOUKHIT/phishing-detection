@@ -35,6 +35,7 @@ mlflow:
 
 inference:
   phishing_threshold: 0.5        # proba au-dessus de laquelle on répond "phishing"
+  reload_interval_seconds: 30
 
 monitoring:
   drift_threshold: 0.3           # part de features en dérive qui déclenche l'alerte
@@ -43,6 +44,7 @@ monitoring:
   reference_sample_size: 5000    # URLs du dataset tirées pour la référence
   reference_path: data/reference_features.parquet  # cache de la référence (non versionné)
   report_path: reports/drift_report.html           # rapport Evidently (non versionné)
+  interval_seconds: 60           # fréquence du calcul de dérive (service drift du compose)
 
 # C1 v1: opt-in, sans modifier la source PhiUSIIL brute.
 datasets:

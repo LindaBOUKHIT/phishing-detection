@@ -1,4 +1,4 @@
-"""Tests unitaires de toutes les features du contrat C2 v1."""
+"""Tests unitaires de toutes les features du contrat C2 v2."""
 
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from phishing_detection.features import FEATURE_NAMES, compute_features
 EXPECTED_NAMES = [
     "url_length",
     "num_dots",
-    "is_https",
     "num_subdomains",
     "tld_length",
     "tld_is_com",
@@ -30,20 +29,25 @@ EXPECTED_NAMES = [
 
 
 @pytest.mark.parametrize(
-    ("url", "length", "dots", "https"),
+    ("url", "length", "dots"),
     [
-        ("https://www.google.com", 22, 2, 1),
-        ("http://example.com", 18, 1, 0),
-        ("example.com", 11, 1, 0),
-        ("", 0, 0, 0),
-        ("not a valid URL ..?", 19, 2, 0),
-        ("HTTPS://example.com", 19, 1, 0),
-        (" https://example.com", 20, 1, 0),
+        ("https://www.google.com", 22, 2),
+        ("http://example.com", 18, 1),
+        ("example.com", 11, 1),
+        ("", 0, 0),
+        ("not a valid URL ..?", 19, 2),
+        ("HTTPS://example.com", 19, 1),
+        (" https://example.com", 20, 1),
     ],
 )
-def test_v0_values_preserved(url: str, length: int, dots: int, https: int) -> None:
+def test_v0_values_preserved(url: str, length: int, dots: int) -> None:
     result = compute_features(url)
-    assert (result["url_length"], result["num_dots"], result["is_https"]) == (length, dots, https)
+    assert (result["url_length"], result["num_dots"]) == (length, dots)
+
+
+def test_is_https_removed_in_v2() -> None:
+    assert "is_https" not in FEATURE_NAMES
+    assert "is_https" not in compute_features("https://example.com")
 
 
 @pytest.mark.parametrize("url", ["", "https://example.com/a?x=1", "https://[bad", "a b"])
@@ -173,7 +177,6 @@ def test_no_network_even_on_first_psl_use(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(urllib.request, "urlopen", fail_network_access)
     result = compute_features("HTTPS://a.b.example.co.uk/path?x=1")
     assert result["num_subdomains"] == 2
-    assert result["is_https"] == 0
 
 
 def test_deterministic_and_independent_results() -> None:

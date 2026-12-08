@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -114,7 +115,7 @@ def is_value_drifted(method: str, value: float, threshold: float) -> bool:
 
 
 def _data_definition(reference: pd.DataFrame) -> DataDefinition:
-    """Features à 2 valeurs au plus (ex. is_https) = catégorielles, les autres numériques."""
+    """Features à 2 valeurs au plus (ex. tld_is_com) = catégorielles, les autres numériques."""
     categorical = [name for name in FEATURE_NAMES if reference[name].nunique() <= 2]
     numerical = [name for name in FEATURE_NAMES if name not in categorical]
     return DataDefinition(numerical_columns=numerical, categorical_columns=categorical)
@@ -232,12 +233,39 @@ def run(config_path: str | Path | None = None, engine: Engine | None = None) -> 
     return result
 
 
+def run_forever(
+    config_path: str | Path | None = None,
+    interval_seconds: float | None = None,
+    max_runs: int | None = None,
+) -> None:
+    """Relance `run` à intervalle régulier (TICKET-76). Une erreur n'arrête pas la boucle."""
+    interval = interval_seconds or float(load_config(config_path)["monitoring"]["interval_seconds"])
+    runs = 0
+    while max_runs is None or runs < max_runs:
+        try:
+            run(config_path)
+        except Exception:  # base pas encore prête, référence absente… : on réessaiera
+            logger.exception("Échec du calcul de dérive, nouvel essai dans %.0f s", interval)
+        runs += 1
+        if max_runs is None or runs < max_runs:
+            time.sleep(interval)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Calcule la dérive des données (Evidently).")
     parser.add_argument("--config", help="chemin de config.yaml (défaut : racine du repo)")
+    parser.add_argument(
+        "--loop",
+        action="store_true",
+        help="relancer le calcul toutes les monitoring.interval_seconds (config.yaml)",
+    )
+    parser.add_argument("--every", type=float, help="intervalle en secondes (remplace la config)")
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    run(args.config)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    if args.loop or args.every:
+        run_forever(args.config, args.every)
+    else:
+        run(args.config)
 
 
 if __name__ == "__main__":

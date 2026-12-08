@@ -79,7 +79,7 @@ print(get_dataset_hash(config=config))
 Le pipeline minimal accepte `--dataset-version v1`, charge le profil v1 et conserve le split.
 Il entraîne sur train, calcule ses métriques sur validation et ne calcule pas les features du test.
 Ce pipeline minimal n'est pas le modèle définitif du TICKET-56. Après intégration TICKET-54,
-le pipeline utilise automatiquement les 13 features via `FEATURE_NAMES`.
+le pipeline utilise automatiquement les features de `FEATURE_NAMES` (12 depuis la v2, sans `is_https`, TICKET-93).
 Les métriques finales du test restent à traiter dans le ticket d'évaluation.
 
 ## CI et tests

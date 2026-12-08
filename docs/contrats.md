@@ -82,7 +82,35 @@ FEATURE_NAMES: list[str]  # ordre fixe des features, utilisé par le pipeline et
 | `num_dots` | int | nombre de points |
 | `is_https` | int (0/1) | l'URL commence par `https://` |
 
-**Version 1 (sprint 2, TICKET-54)** :
+**Version 2 (sprint 3, TICKET-93)** : la v1 sans `is_https` (12 features), `FEATURE_VERSION = "v2"`.
+Raison : dans nos sources, presque tous les sites légitimes sont en https (LegitPhish 99 %, PhiUSIIL 100 %)
+et les phishing surtout en http (LegitPhish 5 % en https). Le modèle apprenait « https = site sûr », alors
+qu'en vrai la plupart des sites de phishing sont en https. Sans `is_https`, le gradient boosting fait encore
+accuracy 0,868 et F1 0,823 sur la validation v1. Un modèle entraîné en v1 (13 features) n'est pas compatible
+avec la v2 : il faut le réentraîner.
+
+Ordre exact de `FEATURE_NAMES` v2 (12 features) :
+
+```python
+FEATURE_NAMES = [
+    "url_length",
+    "num_dots",
+    "num_subdomains",
+    "tld_length",
+    "tld_is_com",
+    "tld_is_two_letters",
+    "query_length",
+    "num_hyphens",
+    "num_digits",
+    "special_char_ratio",
+    "url_entropy",
+    "num_suspicious_words",
+]
+```
+
+Les définitions sont celles de la v1 ci-dessous, sans la ligne `is_https`.
+
+**Version 1 (sprint 2, TICKET-54, remplacée par la v2)** :
 Selection multisource du TICKET-53.
 A relire par Bachar et Ababacar.
 
@@ -253,7 +281,7 @@ Réponse `200` :
   "model_version": "3",
   "explanations": [
     { "feature": "num_suspicious_words", "message": "L'URL contient 2 mots souvent utilisés pour piéger (login, verify, account…)" },
-    { "feature": "is_https", "message": "L'URL n'utilise pas de connexion sécurisée (HTTPS)" },
+    { "feature": "url_length", "message": "L'URL est longue (38 caractères)" },
     { "feature": "num_hyphens", "message": "L'URL contient des tirets (2), fréquents dans les faux domaines" }
   ]
 }
@@ -263,9 +291,13 @@ Réponse `200` :
   plus faible influence, qui expliquent **le verdict rendu** (pourquoi phishing, ou pourquoi légitime).
   - Calcul (`inference/explain.py`) : pour un modèle linéaire, contribution = coefficient × valeur
     transformée par le pipeline. Avec un `StandardScaler`, c'est l'écart à l'URL moyenne du train.
+  - Pour tout autre modèle (gradient boosting, forêt…, TICKET-95) : chaque feature est remplacée par
+    sa médiane du train, enregistrée dans le modèle à l'entraînement (attribut `feature_reference_`) ;
+    contribution = log-odds de phishing de l'URL − log-odds avec cette feature à la médiane.
   - `feature` est un nom de `FEATURE_NAMES` (C2) ; `message` est une phrase lisible en français.
-  - Liste **vide** si le modèle n'a pas de coefficients (ex. `DummyClassifier`) ou si le calcul échoue :
-    une explication ne fait jamais échouer une prédiction.
+  - Liste **vide** si le modèle n'a ni coefficients ni médiane enregistrée (ex. `DummyClassifier`,
+    modèle entraîné avant TICKET-95), si aucune feature seule ne fait bouger la proba vers le verdict,
+    ou si le calcul échoue : une explication ne fait jamais échouer une prédiction.
 
 - Chaque appel est enregistré dans la table `predictions` (C6, TICKET-47) : `prediction_id` est
   son `id`. Il vaut `null` seulement si la base est indisponible (la prédiction n'est alors pas
