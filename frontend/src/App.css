@@ -1,85 +1,326 @@
-/* Style minimal : le design complet de la maquette arrive avec TICKET-65. */
+/* Design de la maquette docs/maquette/01-analyse.svg (TICKET-65). */
 
-.app {
-  max-width: 720px;
+/* ---------- En-tête ---------- */
+.header {
+  background: var(--navy);
+  color: #fff;
+}
+
+.header-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 880px;
+  height: 64px;
   margin: 0 auto;
-  padding: 48px 16px;
+  padding: 0 16px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.brand {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* ---------- Page ---------- */
+.app {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 48px 16px 64px;
 }
 
 h1 {
-  font-size: 1.8rem;
-  margin: 0 0 24px;
+  margin: 0;
+  font-size: 2rem;
+  text-align: center;
 }
 
-.url-form {
+.subtitle {
+  margin: 8px 0 32px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---------- Formulaire ---------- */
+.url-row {
   display: flex;
-  gap: 8px;
+  gap: 12px;
 }
 
-.url-form input {
+.url-row input {
   flex: 1;
-  padding: 12px;
-  font-size: 1rem;
-  border: 2px solid #c5cbd8;
-  border-radius: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--navy);
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 10px;
 }
 
-.url-form button {
-  padding: 12px 24px;
-  font-size: 1rem;
+.url-row input:focus {
+  outline: none;
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgb(53 87 214 / 0.15);
+}
+
+.url-row input.invalid {
+  border-color: var(--red);
+}
+
+.url-row button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 144px;
+  padding: 14px 24px;
+  font: inherit;
+  font-size: 1.05rem;
   font-weight: 600;
   color: #fff;
-  background: #3557d6;
+  background: var(--blue);
   border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.url-row button:hover:not(:disabled) {
+  background: #2a47b8;
+}
+
+.url-row button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.field-error {
+  margin: 8px 0 0;
+  color: var(--red);
+  font-size: 0.9rem;
+}
+
+.examples {
+  margin: 12px 0 0;
+  color: var(--muted-light);
+  font-size: 0.85rem;
+}
+
+.example {
+  margin: 4px 6px 0 0;
+  padding: 3px 10px;
+  font: inherit;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.example:hover:not(:disabled) {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 3px solid rgb(255 255 255 / 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Erreur API ---------- */
+.api-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 32px;
+  padding: 14px 16px;
+  color: #a12626;
+  background: var(--red-light);
+  border: 1px solid #f5c2c2;
+  border-radius: 10px;
+}
+
+.api-error button {
+  margin-left: auto;
+  padding: 6px 14px;
+  font: inherit;
+  color: #a12626;
+  background: #fff;
+  border: 1px solid #f5c2c2;
   border-radius: 8px;
   cursor: pointer;
 }
 
-.url-form button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
+/* ---------- Carte résultat ---------- */
 .result {
-  margin-top: 24px;
-  padding: 20px;
-  border-left: 8px solid;
-  border-radius: 8px;
+  margin-top: 32px;
+  padding: 28px 32px;
   background: #fff;
+  border: 2px solid var(--card-border);
+  border-left-width: 10px;
+  border-radius: 14px;
 }
 
 .result.phishing {
-  border-color: #d93a3a;
+  border-left-color: var(--red);
 }
 
 .result.legitimate {
-  border-color: #1f9d55;
+  border-left-color: var(--green);
+}
+
+.result.skeleton {
+  height: 220px;
+  border-left-color: var(--card-border);
+  background: linear-gradient(90deg, #fff 30%, #f0f2f6 50%, #fff 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.result-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.phishing .result-icon {
+  color: var(--red);
+  background: var(--red-light);
+}
+
+.legitimate .result-icon {
+  color: var(--green);
+  background: var(--green-light);
+}
+
+.result-title {
+  flex: 1;
 }
 
 .verdict {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.75rem;
+}
+
+.phishing .verdict {
+  color: var(--red);
+}
+
+.legitimate .verdict {
+  color: var(--green);
+}
+
+.advice {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.result-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.percent {
+  font-size: 2.5rem;
   font-weight: 700;
+  line-height: 1;
 }
 
-.result.phishing .verdict {
-  color: #d93a3a;
+.percent-label {
+  margin-top: 4px;
+  color: var(--muted-light);
+  font-size: 0.8rem;
 }
 
-.result.legitimate .verdict {
-  color: #1f9d55;
+.gauge {
+  position: relative;
+  height: 12px;
+  margin-top: 28px;
+  background: #edf0f5;
+  border-radius: 6px;
 }
 
-.proba {
-  margin: 8px 0 0;
-  font-size: 1.1rem;
+.gauge-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.6s ease;
+}
+
+.phishing .gauge-fill {
+  background: var(--red);
+}
+
+.legitimate .gauge-fill {
+  background: var(--green);
+}
+
+.gauge-threshold {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  border-left: 2px dashed var(--navy);
+}
+
+.gauge-caption {
+  margin: 10px 0 0;
+  color: var(--muted-light);
+  font-size: 0.8rem;
+  text-align: center;
 }
 
 .meta {
-  margin: 8px 0 0;
-  color: #8a92a6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 24px 0 0;
+  padding-top: 16px;
+  color: var(--muted-light);
   font-size: 0.85rem;
-  word-break: break-all;
+  border-top: 2px solid var(--card-border);
+}
+
+.meta-url {
+  overflow-wrap: anywhere;
 }
 
 .visually-hidden {
@@ -88,4 +329,57 @@ h1 {
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 600px) {
+  .app {
+    padding: 28px 16px 48px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+  }
+
+  .subtitle {
+    margin-bottom: 24px;
+  }
+
+  .url-row {
+    flex-direction: column;
+  }
+
+  .url-row button {
+    width: 100%;
+  }
+
+  .result {
+    padding: 20px;
+    border-left-width: 8px;
+  }
+
+  .result-head {
+    flex-wrap: wrap;
+  }
+
+  .result-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.4rem;
+  }
+
+  .verdict {
+    font-size: 1.4rem;
+  }
+
+  .result-score {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .percent {
+    font-size: 2rem;
+  }
 }

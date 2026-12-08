@@ -65,6 +65,7 @@ class DataValidator:
         self.max_missing_ratio = float(ratio)
         self.column_types = column_types
         self.allowed_labels = tuple(labels)
+        self.settings = settings
 
     @staticmethod
     def _matches_type(series: pd.Series, kind: str) -> bool:
@@ -123,3 +124,35 @@ class DataValidator:
             raise DatasetValidationError(
                 f"Colonne {self.target}: {invalid_labels} label(s) hors de 0 et 1"
             )
+
+        if self.settings.dataset_version == "v1":
+            self.validate_partitions(dataframe)
+
+    def validate_partitions(self, dataframe: pd.DataFrame) -> None:
+        """Check the frozen C1 v1 split and provenance invariants."""
+        if not {"source", "group", "split"}.issubset(dataframe.columns):
+            raise DatasetValidationError("Colonnes source/group/split obligatoires en v1")
+        for column in ("source", "group", "split"):
+            values = dataframe[column]
+            if (
+                values.isna().any()
+                or not self._matches_type(values, "string")
+                or values.str.strip().eq("").any()
+            ):
+                raise DatasetValidationError(f"Colonne {column}: valeurs invalides")
+        if not dataframe["URL"].is_unique:
+            raise DatasetValidationError("URL dupliquées ou labels contradictoires en v1")
+        if set(dataframe["split"]) != {"train", "validation", "test"}:
+            raise DatasetValidationError("Partitions v1 invalides")
+        if set(dataframe["source"]) != {"PhiUSIIL", "ISCX", "OWS", "LegitPhish"}:
+            raise DatasetValidationError("Sources v1 invalides")
+        if dataframe.groupby("group")["split"].nunique().gt(1).any():
+            raise DatasetValidationError("Fuite de groupes entre partitions v1")
+        if dataframe.groupby("split")[self.target].nunique().ne(2).any():
+            raise DatasetValidationError("Chaque partition v1 doit contenir les deux labels")
+        for column, expected in (
+            ("split", self.settings.expected_split_counts),
+            ("source", self.settings.expected_source_counts),
+        ):
+            if expected is not None and dataframe[column].value_counts().to_dict() != expected:
+                raise DatasetValidationError(f"Effectifs v1 invalides pour {column}")
