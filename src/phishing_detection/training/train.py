@@ -23,7 +23,14 @@ PHISHING_LABEL = 0
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
     """Fit on the training split and score phishing detection on held-out URLs."""
+    model, x_test, y_test = fit_with_test_set(dataset, config)
+    return model, evaluate(model, x_test, y_test)
 
+
+def fit_with_test_set(
+    dataset: pd.DataFrame, config: dict[str, Any]
+) -> tuple[Pipeline, pd.DataFrame, pd.Series]:
+    """Fit the pipeline and return the exact holdout used for model comparisons."""
     # Validation du dataset
     validator = DataValidator(DataConfig.from_mapping(config))
     validator.validate(dataset)
@@ -49,14 +56,21 @@ def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict
     params = {"random_state": data_config["random_state"], **config["model"]["params"]}
 
     # Pipeline de preprocessing et d'entraînement
-    model = Pipeline([
-        ("preprocessor", StandardScaler()),
-        ("classifier", LogisticRegression(**params)),
-    ])
+    model = Pipeline(
+        [
+            ("preprocessor", StandardScaler()),
+            ("classifier", LogisticRegression(**params)),
+        ]
+    )
 
     model.fit(x_train, y_train)
+    return model, x_test, y_test
+
+
+def evaluate(model: Pipeline, x_test: pd.DataFrame, y_test: pd.Series) -> dict[str, float]:
+    """Compute test metrics with phishing as the positive class."""
     predictions = model.predict(x_test)
-    metrics = {
+    return {
         "accuracy": float(accuracy_score(y_test, predictions)),
         "f1": float(f1_score(y_test, predictions, pos_label=PHISHING_LABEL, zero_division=0)),
         "precision": float(
@@ -66,7 +80,6 @@ def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict
             recall_score(y_test, predictions, pos_label=PHISHING_LABEL, zero_division=0)
         ),
     }
-    return model, metrics
 
 
 def main() -> None:

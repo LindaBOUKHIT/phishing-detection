@@ -1,5 +1,15 @@
-import pytest
+from pathlib import Path
 
+import mlflow
+import pandas as pd
+import pytest
+from mlflow.tracking import MlflowClient
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+
+from phishing_detection.config import load_config
+from phishing_detection.features import FEATURE_NAMES
+from phishing_detection.training import register as registry
 from phishing_detection.training.register import should_promote
 
 
@@ -19,3 +29,51 @@ def test_should_promote(
     metrics = {"accuracy": accuracy, "f1": f1}
     thresholds = {"min_accuracy": 0.8, "min_f1": 0.75}
     assert should_promote(metrics, thresholds, champion_f1) is expected
+
+
+def test_registry_records_both_promotion_decisions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = load_config()
+    name = config["mlflow"]["registered_model"]
+    uri = f"sqlite:///{(tmp_path / 'registry.db').as_posix()}"
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", uri)
+    monkeypatch.setenv("MLFLOW_ARTIFACT_ROOT", str(tmp_path / "artifacts"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(registry, "check_output", lambda *args, **kwargs: "test-commit")
+    monkeypatch.setattr(registry, "load_data_config", lambda: None)
+    monkeypatch.setattr(registry, "get_s3_client", lambda *_: None)
+    monkeypatch.setattr(registry, "load_dataset", lambda *_: pd.DataFrame())
+    monkeypatch.setattr(registry, "get_dataset_hash", lambda *_: "test-data-hash")
+
+    x_test = pd.DataFrame([(i, 1, 0) for i in range(20)], columns=FEATURE_NAMES)
+    y_test = pd.Series([0] * 10 + [1] * 10)
+    x_train = x_test.copy()
+    weak_labels = [0] * 8 + [1] * 12
+    strong_labels = [0] * 10 + [1] * 10
+    candidates = iter((weak_labels, weak_labels, strong_labels))
+
+    def fit_candidate(*_: object) -> tuple[Pipeline, pd.DataFrame, pd.Series]:
+        pipeline = Pipeline([("classifier", LogisticRegression(C=100.0))])
+        return pipeline.fit(x_train, next(candidates)), x_test, y_test
+
+    monkeypatch.setattr(registry, "fit_with_test_set", fit_candidate)
+    old_uri = mlflow.get_tracking_uri()
+    try:
+        assert registry.register(config) == ("1", True)
+        assert registry.register(config) == ("2", False)
+        client = MlflowClient()
+        assert str(client.get_model_version_by_alias(name, "champion").version) == "1"
+        assert str(client.get_model_version_by_alias(name, "challenger").version) == "2"
+        assert registry.register(config) == ("3", True)
+        champion = client.get_model_version_by_alias(name, "champion")
+        challenger = client.get_model_version_by_alias(name, "challenger")
+        assert str(champion.version) == "3"
+        run = client.get_run(champion.run_id)
+        rejected_run = client.get_run(challenger.run_id)
+        assert run.data.tags["compared_champion_version"] == "1"
+        assert run.data.metrics["champion_f1"] == rejected_run.data.metrics["f1"]
+        assert run.data.metrics["f1"] > run.data.metrics["champion_f1"]
+        assert rejected_run.data.tags["promotion_decision"] == "challenger"
+    finally:
+        mlflow.set_tracking_uri(old_uri)
