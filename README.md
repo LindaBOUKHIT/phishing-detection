@@ -80,6 +80,12 @@ les garder donnerait un score excellent sur le papier, mais un modèle inutilisa
 Le modèle n'utilise donc que des **features calculées à partir de l'URL**, via un module partagé
 `features.py`, identique à l'entraînement et dans l'API (vérifié par un test de parité).
 
+Pour réduire les biais de PhiUSIIL, un **dataset enrichi** (v1.1, environ 374 000 URLs issues de 4 sources)
+est aussi construit : découpage train / validation / test par groupe de domaines, et suppression des URLs
+contenant des données personnelles. Il est publié dans une
+[Release GitHub](https://github.com/LindaBOUKHIT/phishing-detection/releases/tag/dataset-v1.1.0)
+avec son empreinte SHA-256 et les licences des sources.
+
 Les données ne sont pas versionnées dans git (`data/` est dans le `.gitignore`) : elles sont stockées sur S3.
 
 ---
@@ -117,7 +123,7 @@ Les données ne sont pas versionnées dans git (`data/` est dans le `.gitignore`
 
 ## Installation et lancement
 
-Prérequis : **Docker Desktop** (avec Docker Compose), **Git** et **uv** (seulement pour entraîner le premier modèle).
+Prérequis : **Docker Desktop** (avec Docker Compose) et **Git**. **uv** n'est utile que pour développer.
 
 ### 1. Récupérer le projet
 
@@ -136,26 +142,23 @@ machine (un PostgreSQL installé, par exemple), changez `POSTGRES_PORT` dans `.e
 docker compose up -d --build
 ```
 
-Le premier lancement prend quelques minutes (construction des images). `docker compose ps` doit montrer tous
-les services `Up`.
+Au premier lancement, le service `init` prépare tout seul la plateforme, avant le démarrage de l'API :
 
-### 3. Premier lancement : envoyer le dataset et entraîner le modèle
+- il télécharge PhiUSIIL depuis l'UCI et le dataset enrichi depuis la
+  [Release GitHub](https://github.com/LindaBOUKHIT/phishing-detection/releases/tag/dataset-v1.1.0),
+  vérifie leur empreinte SHA-256 et les envoie dans RustFS ;
+- il entraîne le premier modèle et l'enregistre dans MLflow avec l'alias `@champion`.
 
-> Étape temporaire : elle sera faite automatiquement au premier `docker compose up` (TICKET-68).
+Cela prend quelques minutes. Pour suivre ce qui se passe :
 
 ```bash
-uv sync
-uv run python -m phishing_detection.data.upload
-uv run python -m phishing_detection.training.register
-docker compose restart api
+docker compose logs -f init
 ```
 
-- `upload` télécharge PhiUSIIL depuis l'UCI, le vérifie et l'envoie dans RustFS avec son empreinte SHA-256.
-- `register` entraîne le modèle, l'enregistre dans MLflow et lui donne l'alias `@champion`. La dernière ligne
-  doit afficher `alias @champion attribué`.
-- L'API charge le modèle au démarrage, d'où le redémarrage.
+La dernière ligne doit afficher `Version 1 enregistrée, champion : True`. Aux lancements suivants, `init` voit
+que tout existe déjà et ne refait rien.
 
-### 4. Ouvrir l'application
+### 3. Ouvrir l'application
 
 | Service | Adresse | Identifiants |
 |---------|---------|--------------|
