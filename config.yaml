@@ -31,6 +31,7 @@ mlflow:
   experiment: phishing-detection
   registered_model: phishing-url-classifier
   champion_alias: champion
+  challenger_alias: challenger
 
 inference:
   phishing_threshold: 0.5        # proba au-dessus de laquelle on répond "phishing"

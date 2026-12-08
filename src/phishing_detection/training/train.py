@@ -22,7 +22,15 @@ PHISHING_LABEL = 0
 
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
-    """Fit on the training split and score phishing detection on held-out URLs."""
+    """Fit the pipeline and evaluate the designated holdout."""
+    model, x_holdout, y_holdout = fit_with_test_set(dataset, config)
+    return model, evaluate(model, x_holdout, y_holdout)
+
+
+def fit_with_test_set(
+    dataset: pd.DataFrame, config: dict[str, Any]
+) -> tuple[Pipeline, pd.DataFrame, pd.Series]:
+    """Return validation for v1 and the random holdout for v0."""
 
     # Generic structural validation also supports small local fixtures.
     # The versioned loader enforces the full frozen dataset contract.
@@ -83,8 +91,13 @@ def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict
     )
 
     model.fit(x_train, y_train)
+    return model, x_test, y_test
+
+
+def evaluate(model: Pipeline, x_test: pd.DataFrame, y_test: pd.Series) -> dict[str, float]:
+    """Compute test metrics with phishing as the positive class."""
     predictions = model.predict(x_test)
-    metrics = {
+    return {
         "accuracy": float(accuracy_score(y_test, predictions)),
         "f1": float(f1_score(y_test, predictions, pos_label=PHISHING_LABEL, zero_division=0)),
         "precision": float(
@@ -94,7 +107,6 @@ def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict
             recall_score(y_test, predictions, pos_label=PHISHING_LABEL, zero_division=0)
         ),
     }
-    return model, metrics
 
 
 def main() -> None:
