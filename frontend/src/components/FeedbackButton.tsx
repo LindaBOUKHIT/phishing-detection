@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ApiError, sendFeedback } from '../api'
+import { isReported, markReported } from '../reportedPredictions'
 import { Icon } from './Icon'
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
 
 // TICKET-75 : « Le modèle s'est trompé » → POST /feedback { prediction_id, correct: false }.
+// Une prédiction déjà signalée (ici ou sur l'autre page) affiche directement « Signalé ».
 interface Props {
   predictionId: number
   // Variante compacte pour les lignes de l'historique.
@@ -12,7 +14,7 @@ interface Props {
 }
 
 export function FeedbackButton({ predictionId, compact = false }: Props) {
-  const [status, setStatus] = useState<Status>('idle')
+  const [status, setStatus] = useState<Status>(() => (isReported(predictionId) ? 'sent' : 'idle'))
   const [error, setError] = useState<string | null>(null)
 
   async function handleClick() {
@@ -20,6 +22,7 @@ export function FeedbackButton({ predictionId, compact = false }: Props) {
     setError(null)
     try {
       await sendFeedback(predictionId, false)
+      markReported(predictionId)
       setStatus('sent')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')

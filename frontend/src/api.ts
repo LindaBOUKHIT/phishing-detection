@@ -7,7 +7,12 @@ export const API_URL: string = (
 
 const TIMEOUT_MS = 10_000
 
-export type ApiErrorKind = 'invalid_url' | 'model_unavailable' | 'unreachable' | 'server'
+export type ApiErrorKind =
+  | 'invalid_url'
+  | 'model_unavailable'
+  | 'database_unavailable'
+  | 'unreachable'
+  | 'server'
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
@@ -40,13 +45,31 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
       "Cette URL n'est pas valide. Vérifiez-la (exemple : https://exemple.com).",
     )
   }
-  if (response.status === 503) {
-    throw new ApiError(
-      'model_unavailable',
-      "Le modèle n'est pas encore disponible. Réessayez dans un instant.",
+  if (response.status === 503) throw await unavailableError(response)
+  throw new ApiError('server', `Erreur de l'API (code ${response.status}). Réessayez.`)
+}
+
+// 503 : l'API répond, mais une de ses dépendances manque. Son `detail` dit laquelle
+// (« Modèle indisponible », « Base de données indisponible ») ; sans détail lisible, on
+// suppose le modèle, cas le plus fréquent (MLflow pas prêt, champion refusé).
+async function unavailableError(response: Response): Promise<ApiError> {
+  let detail = ''
+  try {
+    const body = (await response.json()) as { detail?: unknown }
+    if (typeof body.detail === 'string') detail = body.detail.toLowerCase()
+  } catch {
+    // Corps absent ou non JSON.
+  }
+  if (detail.includes('base')) {
+    return new ApiError(
+      'database_unavailable',
+      "La base de données de l'API est indisponible. Réessayez dans un instant.",
     )
   }
-  throw new ApiError('server', `Erreur de l'API (code ${response.status}). Réessayez.`)
+  return new ApiError(
+    'model_unavailable',
+    "L'API répond, mais aucun modèle n'est chargé pour l'instant. Réessayez dans un instant.",
+  )
 }
 
 export interface Health {

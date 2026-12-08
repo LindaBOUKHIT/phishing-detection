@@ -113,9 +113,9 @@ describe('sendFeedback', () => {
     expect(JSON.parse(init.body)).toEqual({ prediction_id: 42, correct: false })
   })
 
-  it('remonte les erreurs de l’API', async () => {
-    mockFetch(503)
-    expect(await errorKind(sendFeedback(42, false))).toBe('model_unavailable')
+  it('distingue une base de données indisponible d’un modèle absent', async () => {
+    mockFetch(503, { detail: 'Base de données indisponible' })
+    expect(await errorKind(sendFeedback(42, false))).toBe('database_unavailable')
   })
 })
 
@@ -137,5 +137,17 @@ describe('getHealth', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
 
     expect(await errorKind(getHealth())).toBe('unreachable')
+  })
+
+  it('distingue un 503 « Modèle indisponible » d’une API injoignable', async () => {
+    mockFetch(503, { detail: 'Modèle indisponible' })
+
+    expect(await errorKind(getHealth())).toBe('model_unavailable')
+  })
+
+  it('suppose le modèle absent quand un 503 n’a pas de corps lisible', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('oops', { status: 503 })))
+
+    expect(await errorKind(getHealth())).toBe('model_unavailable')
   })
 })

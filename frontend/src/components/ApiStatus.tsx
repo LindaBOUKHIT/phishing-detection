@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
-import { getHealth } from '../api'
+import { ApiError, getHealth } from '../api'
 
-type State = { kind: 'checking' } | { kind: 'up'; version: string | null } | { kind: 'down' }
+// down : l'API ne répond pas ; degraded : elle répond mais n'a pas de modèle chargé
+// (503 sur /health, ou ancien format { status: 'degraded' }).
+type State =
+  | { kind: 'checking' }
+  | { kind: 'up'; version: string | null }
+  | { kind: 'degraded' }
+  | { kind: 'down' }
 
 const REFRESH_MS = 30_000
 
@@ -16,9 +22,18 @@ export function ApiStatus() {
         .then(
           (health) =>
             active &&
-            setState(health.ok ? { kind: 'up', version: health.modelVersion } : { kind: 'down' }),
+            setState(
+              health.ok ? { kind: 'up', version: health.modelVersion } : { kind: 'degraded' },
+            ),
         )
-        .catch(() => active && setState({ kind: 'down' }))
+        .catch(
+          (err) =>
+            active &&
+            setState({
+              kind:
+                err instanceof ApiError && err.kind === 'model_unavailable' ? 'degraded' : 'down',
+            }),
+        )
     void check()
     const timer = window.setInterval(check, REFRESH_MS)
     return () => {
@@ -32,9 +47,11 @@ export function ApiStatus() {
       ? 'Connexion…'
       : state.kind === 'down'
         ? 'API hors ligne'
-        : state.version
-          ? `Modèle ${/^\d+$/.test(state.version) ? 'v' : ''}${state.version}`
-          : 'API en ligne'
+        : state.kind === 'degraded'
+          ? 'Modèle indisponible'
+          : state.version
+            ? `Modèle ${/^\d+$/.test(state.version) ? 'v' : ''}${state.version}`
+            : 'API en ligne'
 
   return (
     <span

@@ -12,7 +12,7 @@ export function Header({ page }: Props) {
   return (
     <header className="header">
       <div className="header-inner">
-        <a className="brand" href="#/">
+        <a className="brand" href="#/" aria-label="Phishing Detection, accueil">
           <span className="logo">
             <Icon name="shieldCheck" size={20} />
           </span>

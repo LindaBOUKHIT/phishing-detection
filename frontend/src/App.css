@@ -169,6 +169,15 @@
   background: var(--red-fill);
 }
 
+.api-status.degraded {
+  color: var(--amber);
+  background: var(--amber-light);
+}
+
+.api-status.degraded .api-status-dot {
+  background: var(--amber);
+}
+
 @keyframes pulse {
   0% {
     opacity: 0.7;
