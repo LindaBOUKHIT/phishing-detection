@@ -272,3 +272,26 @@ def test_incompatible_new_champion_keeps_model(manager, monkeypatch):
 
     assert manager.refresh() is False
     assert manager.get_model() == (old_model, "1")
+
+
+def test_new_champion_with_other_feature_version_keeps_model(manager, monkeypatch):
+    """Mêmes colonnes mais tag feature_version différent : le rechargement est refusé."""
+    import pandas as pd
+    from sklearn.linear_model import LogisticRegression
+
+    from phishing_detection.features import FEATURE_NAMES
+    from phishing_detection.inference import model as model_module
+
+    x = pd.DataFrame([[i % 2] * len(FEATURE_NAMES) for i in range(4)], columns=FEATURE_NAMES)
+    same_columns = LogisticRegression().fit(x, [0, 1, 0, 1])
+    monkeypatch.setattr(model_manager, "get_champion_version", MagicMock(return_value="2"))
+    monkeypatch.setattr(model_manager, "load_model_version", model_module.load_model_version)
+    monkeypatch.setattr(
+        model_module.mlflow.sklearn, "load_model", MagicMock(return_value=same_columns)
+    )
+    monkeypatch.setattr(model_module, "get_model_feature_version", MagicMock(return_value="v0"))
+    old_model = MagicMock()
+    manager.set_model(old_model, "1")
+
+    assert manager.refresh() is False
+    assert manager.get_model() == (old_model, "1")
