@@ -1,3 +1,4 @@
+
 [project]
 name = "phishing-detection"
 version = "0.1.0"
@@ -6,13 +7,19 @@ authors = [
     { name = "Linda Boukhit", email = "linda.boukhit@esprit.tn" }
 ]
 requires-python = ">=3.12"
+
 dependencies = [
     "boto3>=1.44.18",
     "evidently==0.7.23",
+    "fastapi>=0.165.2",
+    "mlflow>=3.18.0",
     "pandas>=3.1.2",
     "psycopg[binary]>=3.2",
+    "pydantic>=2.14.4",
     "pyyaml>=6.0.4",
-    "sqlalchemy>=2.0",
+    "scikit-learn>=1.9.1",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.55.0",
 ]
 
 [project.scripts]
@@ -24,10 +31,12 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

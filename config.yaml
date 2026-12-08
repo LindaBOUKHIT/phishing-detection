@@ -8,9 +8,16 @@ data:
 validation:
   required_columns: [URL, label]
   max_missing_ratio: 0.0
+  column_types:
+    URL: string
+    label: integer
+  allowed_labels: [0, 1]
 
 cleaning:
   drop_duplicates: true
+  drop_empty_urls: true
+  min_url_length: 1
+  max_url_length: null
 
 model:
   name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
