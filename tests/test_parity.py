@@ -6,10 +6,13 @@ import joblib
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
 from sqlalchemy import select
 
 from phishing_detection.config import load_config
 from phishing_detection.db import predictions_table
+from phishing_detection.features import FEATURE_NAMES
 from phishing_detection.inference import main as api
 from phishing_detection.training import train as training
 
@@ -17,10 +20,10 @@ FIXTURE_PATH = Path(__file__).parent / "fixtures" / "parity_urls.csv"
 
 MODEL_VERSION = "62"
 
-EXPECTED_URL_COUNT = 28
+EXPECTED_URL_COUNT = 34
 EXPECTED_CLASS_COUNTS = {
-    0: 14,
-    1: 14,
+    0: 17,
+    1: 17,
 }
 
 
@@ -36,11 +39,31 @@ def parity_dataset():
     return dataset
 
 
-@pytest.fixture
-def parity_context(parity_dataset, tmp_path, monkeypatch):
+@pytest.fixture(
+    params=["logistic_regression", "hist_gradient_boosting"],
+    ids=["LogisticRegression", "HistGradientBoosting"],
+)
+def parity_context(parity_dataset, tmp_path, monkeypatch, request):
     """Train a real model and capture training features."""
 
     config = load_config()
+
+    # Sélection du modèle à tester
+    if request.param == "hist_gradient_boosting":
+        expected_classifier = HistGradientBoostingClassifier
+
+        config["model"]["params"] = {
+            "max_iter": 50,
+            "min_samples_leaf": 2,
+        }
+
+        monkeypatch.setattr(
+            training,
+            "LogisticRegression",
+            HistGradientBoostingClassifier,
+        )
+    else:
+        expected_classifier = LogisticRegression
 
     training_features = {}
 
@@ -60,6 +83,12 @@ def parity_context(parity_dataset, tmp_path, monkeypatch):
     # Entraînement avec le véritable pipeline
     model, _ = training.train(parity_dataset, config)
 
+    assert isinstance(
+        model.named_steps["classifier"],
+        expected_classifier,
+    )
+
+    assert list(model.feature_names_in_) == FEATURE_NAMES
     assert len(training_features) == len(parity_dataset)
 
     # Sérialisation du pipeline complet
@@ -104,6 +133,8 @@ def test_training_serving_parity(parity_context):
     for url in dataset["URL"]:
         # 1. Features réellement calculées à l'entraînement
         expected_features = training_features[url]
+
+        assert set(expected_features) == set(FEATURE_NAMES)
 
         # 2. Prédiction directe avec le modèle rechargé
         features_df = pd.DataFrame(
@@ -155,3 +186,4 @@ def test_training_serving_parity(parity_context):
         # 7. Parité des features
         assert row["features"] == expected_features
         assert row["url"] == url
+        assert set(row["features"]) == set(FEATURE_NAMES)

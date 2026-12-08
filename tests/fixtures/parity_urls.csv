@@ -27,3 +27,9 @@ https://café.example/menu,1
 https://example.com/été,1
 https://example.com:8443/login,0
 https://example.org:8080/documentation,1
+http://example.com/documentation,1
+http://example.org/public/resources/index.html,1
+https://example.com/documents/archive/2026/december/public/resources/documentation/index.html,1
+http://example.com/account/security/verification/session/update/confirmation/request/index.php,0
+https://example.com/%6C%6F%67%69%6E?redirect=%2Faccount,0
+https://example.com/verify?token=%41%42%43%31%32%33,0
