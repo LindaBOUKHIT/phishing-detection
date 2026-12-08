@@ -9,9 +9,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from phishing_detection.config import load_config
+from phishing_detection.data import DataConfig
+from phishing_detection.data.cleaning import clean_dataset
 from phishing_detection.data.loader import load_dataset
+from phishing_detection.data.validation import DataValidator
 from phishing_detection.features import FEATURE_NAMES, compute_features
 
 PHISHING_LABEL = 0
@@ -19,6 +23,14 @@ PHISHING_LABEL = 0
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
     """Fit on the training split and score phishing detection on held-out URLs."""
+
+    # Validation du dataset
+    validator = DataValidator(DataConfig.from_mapping(config))
+    validator.validate(dataset)
+
+    # Nettoyage du dataset
+    dataset = clean_dataset(dataset, config)
+
     data_config = config["data"]
     labels = dataset[data_config["target"]]
     if labels.isna().any() or set(labels.unique()) != {0, 1}:
@@ -35,7 +47,13 @@ def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict
         stratify=labels,
     )
     params = {"random_state": data_config["random_state"], **config["model"]["params"]}
-    model = Pipeline([("classifier", LogisticRegression(**params))])
+
+    # Pipeline de preprocessing et d'entraînement
+    model = Pipeline([
+        ("preprocessor", StandardScaler()),
+        ("classifier", LogisticRegression(**params)),
+    ])
+
     model.fit(x_train, y_train)
     predictions = model.predict(x_test)
     metrics = {
