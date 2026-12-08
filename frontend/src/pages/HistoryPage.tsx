@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ApiError, getHistory } from '../api'
-import type { HistoryItem } from '../types'
+import { FeedbackButton } from '../components/FeedbackButton'
+import type { HistoryItem, Label } from '../types'
 
 const LIMIT = 20
+
+type Filter = 'all' | Label
+
+const FILTERS: { value: Filter; label: string }[] = [
+  { value: 'all', label: 'Tous' },
+  { value: 'phishing', label: 'Phishing' },
+  { value: 'legitimate', label: 'Légitimes' },
+]
 
 const dateFormat = new Intl.DateTimeFormat('fr-FR', {
   day: '2-digit',
@@ -20,6 +29,7 @@ export function HistoryPage() {
   const [items, setItems] = useState<HistoryItem[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState<Filter>('all')
 
   const fetchHistory = useCallback(
     () =>
@@ -42,6 +52,13 @@ export function HistoryPage() {
     setError(null)
     void fetchHistory()
   }
+
+  const counts: Record<Filter, number> = {
+    all: items?.length ?? 0,
+    phishing: items?.filter((item) => item.label === 'phishing').length ?? 0,
+    legitimate: items?.filter((item) => item.label === 'legitimate').length ?? 0,
+  }
+  const visible = items?.filter((item) => filter === 'all' || item.label === filter) ?? []
 
   return (
     <>
@@ -73,6 +90,26 @@ export function HistoryPage() {
       )}
 
       {!error && items !== null && items.length > 0 && (
+        <div className="history-filters" role="group" aria-label="Filtrer par verdict">
+          {FILTERS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              className={`chip ${value}`}
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label} <span className="chip-count">{counts[value]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {!error && items !== null && items.length > 0 && visible.length === 0 && (
+        <p className="history-empty">Aucune analyse avec ce verdict parmi les {LIMIT} dernières.</p>
+      )}
+
+      {!error && visible.length > 0 && (
         <table className="history" aria-busy={loading}>
           <thead>
             <tr>
@@ -80,10 +117,13 @@ export function HistoryPage() {
               <th scope="col">Verdict</th>
               <th scope="col">Proba phishing</th>
               <th scope="col">Date</th>
+              <th scope="col">
+                <span className="visually-hidden">Signalement</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {items.map((item, index) => (
+            {visible.map((item, index) => (
               <tr key={item.prediction_id ?? index}>
                 <td className="history-url" title={item.url}>
                   {item.url}
@@ -95,6 +135,11 @@ export function HistoryPage() {
                 </td>
                 <td className="history-proba">{Math.round(item.proba_phishing * 100)} %</td>
                 <td className="history-date">{formatDate(item.created_at)}</td>
+                <td className="history-feedback">
+                  {item.prediction_id !== null && (
+                    <FeedbackButton predictionId={item.prediction_id} compact />
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

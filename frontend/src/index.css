@@ -6,7 +6,7 @@
   --green: #1f9d55;
   --green-light: #e6f6ec;
   --muted: #5b6478;
-  --muted-light: #8a92a6;
+  --muted-light: #6b7387; /* 4,7:1 sur blanc (WCAG AA) */
   --border: #c5cbd8;
   --card-border: #e1e5ee;
 
@@ -23,4 +23,19 @@
 
 body {
   margin: 0;
+}
+
+/* Navigation au clavier : contour visible uniquement au clavier. */
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

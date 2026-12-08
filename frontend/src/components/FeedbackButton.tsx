@@ -4,7 +4,13 @@ import { ApiError, sendFeedback } from '../api'
 type Status = 'idle' | 'sending' | 'sent' | 'error'
 
 // TICKET-75 : « Le modèle s'est trompé » → POST /feedback { prediction_id, correct: false }.
-export function FeedbackButton({ predictionId }: { predictionId: number }) {
+interface Props {
+  predictionId: number
+  // Variante compacte pour les lignes de l'historique.
+  compact?: boolean
+}
+
+export function FeedbackButton({ predictionId, compact = false }: Props) {
   const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
 
@@ -20,6 +26,14 @@ export function FeedbackButton({ predictionId }: { predictionId: number }) {
     }
   }
 
+  if (status === 'sent' && compact) {
+    return (
+      <span className="feedback-sent compact" role="status">
+        ✓ Signalé
+      </span>
+    )
+  }
+
   if (status === 'sent') {
     return (
       <p className="feedback-sent" role="status">
@@ -29,17 +43,18 @@ export function FeedbackButton({ predictionId }: { predictionId: number }) {
   }
 
   return (
-    <div className="feedback">
+    <div className={compact ? 'feedback compact' : 'feedback'}>
       <button
         type="button"
         className="secondary"
         onClick={handleClick}
         disabled={status === 'sending'}
+        title={compact ? "Signaler que le modèle s'est trompé" : undefined}
       >
-        {status === 'sending' ? 'Envoi…' : "Le modèle s'est trompé"}
+        {status === 'sending' ? 'Envoi…' : compact ? 'Signaler une erreur' : "Le modèle s'est trompé"}
       </button>
       {error && (
-        <p className="feedback-error" role="alert">
+        <p className="feedback-error" role="alert" title={compact ? error : undefined}>
           {error}
         </p>
       )}

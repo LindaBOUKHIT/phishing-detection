@@ -5,6 +5,11 @@ import { FeedbackButton } from './FeedbackButton'
 // Même valeur que inference.phishing_threshold dans config.yaml (C3).
 const PHISHING_THRESHOLD = 0.5
 
+// Une version du registre MLflow est un entier ; sinon modèle de démo ou de simulation.
+function isRegistryVersion(version: string): boolean {
+  return /^\d+$/.test(version)
+}
+
 export function ResultCard({ result }: { result: PredictResponse }) {
   const isPhishing = result.label === 'phishing'
   const percent = Math.round(result.proba_phishing * 100)
@@ -49,6 +54,14 @@ export function ResultCard({ result }: { result: PredictResponse }) {
         <span>
           Modèle {result.model_version}
           {result.prediction_id !== null && ` · prédiction n° ${result.prediction_id}`}
+          {!isRegistryVersion(result.model_version) && (
+            <span
+              className="demo-badge"
+              title="Ce modèle ne vient pas du registre MLflow : le verdict sert uniquement à la démonstration."
+            >
+              Modèle de démonstration
+            </span>
+          )}
         </span>
       </p>
 
