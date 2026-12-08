@@ -136,7 +136,9 @@ def test_invalid_labels_are_rejected(config: dict, labels: list) -> None:
     dataset = make_dataset()
     dataset["label"] = labels
 
-    with pytest.raises(ValueError, match="deux labels"):
+    # Rejeté par train() ou, en amont, par le DataValidator : seul compte le refus,
+    # pas la formulation exacte du message.
+    with pytest.raises(ValueError, match="(?i)label"):
         train(dataset, config)
 
 
