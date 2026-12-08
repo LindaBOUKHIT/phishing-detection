@@ -1,0 +1,19 @@
+# Source de données PostgreSQL, créée automatiquement au démarrage de Grafana.
+# Les valeurs viennent des variables d'environnement du conteneur (jamais en dur).
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    uid: phishing-postgres
+    type: grafana-postgresql-datasource
+    access: proxy
+    url: ${POSTGRES_HOST}
+    user: ${POSTGRES_USER}
+    isDefault: true
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
