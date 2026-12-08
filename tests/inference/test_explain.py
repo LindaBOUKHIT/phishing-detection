@@ -299,8 +299,6 @@ def test_every_feature_has_a_readable_message():
 @pytest.mark.parametrize(
     ("feature", "value", "high", "expected"),
     [
-        ("is_https", 0, False, "L'URL n'utilise pas de connexion sécurisée (HTTPS)"),
-        ("is_https", 1, True, "L'URL utilise une connexion sécurisée (HTTPS)"),
         ("url_length", 142, True, "L'URL est longue (142 caractères)"),
         ("num_dots", 5, True, "L'URL contient beaucoup de points (5)"),
     ],

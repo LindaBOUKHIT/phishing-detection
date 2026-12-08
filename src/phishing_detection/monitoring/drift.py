@@ -115,7 +115,7 @@ def is_value_drifted(method: str, value: float, threshold: float) -> bool:
 
 
 def _data_definition(reference: pd.DataFrame) -> DataDefinition:
-    """Features à 2 valeurs au plus (ex. is_https) = catégorielles, les autres numériques."""
+    """Features à 2 valeurs au plus (ex. tld_is_com) = catégorielles, les autres numériques."""
     categorical = [name for name in FEATURE_NAMES if reference[name].nunique() <= 2]
     numerical = [name for name in FEATURE_NAMES if name not in categorical]
     return DataDefinition(numerical_columns=numerical, categorical_columns=categorical)
