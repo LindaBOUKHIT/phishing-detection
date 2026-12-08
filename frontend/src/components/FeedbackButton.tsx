@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { ApiError, sendFeedback } from '../api'
-import { isReported, markReported } from '../reportedPredictions'
+import { isReported, markReported, subscribeReported } from '../reportedPredictions'
 import { Icon } from './Icon'
 
-type Status = 'idle' | 'sending' | 'sent' | 'error'
+type Status = 'idle' | 'sending' | 'error'
 
 // TICKET-75 : « Le modèle s'est trompé » → POST /feedback { prediction_id, correct: false }.
-// Une prédiction déjà signalée (ici ou sur l'autre page) affiche directement « Signalé ».
+// L'état « signalé » vient du store partagé : une prédiction signalée ici ou sur l'autre
+// page (même restée montée) affiche « Signalé » partout et n'est jamais renvoyée.
 interface Props {
   predictionId: number
   // Variante compacte pour les lignes de l'historique.
@@ -14,23 +15,25 @@ interface Props {
 }
 
 export function FeedbackButton({ predictionId, compact = false }: Props) {
-  const [status, setStatus] = useState<Status>(() => (isReported(predictionId) ? 'sent' : 'idle'))
+  const reported = useSyncExternalStore(subscribeReported, () => isReported(predictionId))
+  const [status, setStatus] = useState<Status>('idle')
   const [error, setError] = useState<string | null>(null)
 
   async function handleClick() {
+    if (isReported(predictionId)) return // déjà signalée entre-temps (autre page)
     setStatus('sending')
     setError(null)
     try {
       await sendFeedback(predictionId, false)
       markReported(predictionId)
-      setStatus('sent')
+      setStatus('idle')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erreur inattendue. Réessayez.')
       setStatus('error')
     }
   }
 
-  if (status === 'sent') {
+  if (reported) {
     return (
       <p className={compact ? 'feedback-sent compact' : 'feedback-sent'} role="status">
         <Icon name="check" size={16} />

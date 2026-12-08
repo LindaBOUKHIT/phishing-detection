@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { isReported, markReported, resetReportedCache } from './reportedPredictions'
+import {
+  isReported,
+  markReported,
+  resetReportedCache,
+  subscribeReported,
+} from './reportedPredictions'
 
 const KEY = 'phishing-detection:reported-predictions'
 
@@ -57,5 +62,19 @@ describe('reportedPredictions', () => {
     markReported(42)
 
     expect(isReported(42)).toBe(true)
+  })
+
+  it('prévient les abonnés d’un nouveau signalement, une seule fois par prédiction', () => {
+    vi.stubGlobal('window', { localStorage: fakeStorage() })
+    const listener = vi.fn()
+    const unsubscribe = subscribeReported(listener)
+
+    markReported(42)
+    markReported(42)
+    expect(listener).toHaveBeenCalledTimes(1)
+
+    unsubscribe()
+    markReported(43)
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

@@ -6,6 +6,7 @@
 const STORAGE_KEY = 'phishing-detection:reported-predictions'
 
 let memory: Set<number> | null = null
+const listeners = new Set<() => void>()
 
 function load(): Set<number> {
   if (memory) return memory
@@ -28,12 +29,24 @@ export function isReported(predictionId: number): boolean {
 
 export function markReported(predictionId: number): void {
   const ids = load()
+  if (ids.has(predictionId)) return
   ids.add(predictionId)
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...ids]))
   } catch {
     // Pas de persistance possible : le signalement reste connu jusqu'à la fermeture de l'onglet.
   }
+  for (const listener of listeners) listener()
+}
+
+/**
+ * Prévient `listener` à chaque nouveau signalement (useSyncExternalStore) : la page Analyser,
+ * qui reste montée, voit ainsi un signalement fait depuis l'Historique, et inversement.
+ * Renvoie la fonction de désabonnement.
+ */
+export function subscribeReported(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 /** Pour les tests : oublie l'état chargé en mémoire. */
