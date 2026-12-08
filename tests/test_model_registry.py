@@ -46,7 +46,10 @@ def test_registry_records_both_promotion_decisions(
     monkeypatch.setattr(registry, "load_dataset", lambda *_: pd.DataFrame())
     monkeypatch.setattr(registry, "get_dataset_hash", lambda *_: "test-data-hash")
 
-    x_test = pd.DataFrame([(i, 1, 0) for i in range(20)], columns=FEATURE_NAMES)
+    x_test = pd.DataFrame(
+        [(i, 1, 0) + (0,) * (len(FEATURE_NAMES) - 3) for i in range(20)],
+        columns=FEATURE_NAMES,
+    )
     y_test = pd.Series([0] * 10 + [1] * 10)
     x_train = x_test.copy()
     weak_labels = [0] * 8 + [1] * 12

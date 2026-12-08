@@ -83,7 +83,7 @@ def test_features_order():
     features = model.predict_proba.call_args.args[0]
 
     assert list(features.columns) == FEATURE_NAMES
-    assert features.shape == (1, 3)
+    assert features.shape == (1, len(FEATURE_NAMES))
 
     assert features.iloc[0]["url_length"] == len(url)
     assert features.iloc[0]["num_dots"] == 2
