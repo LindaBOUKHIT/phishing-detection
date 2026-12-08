@@ -3,6 +3,7 @@ import os
 import mlflow
 import mlflow.sklearn
 import pandas as pd
+from mlflow.exceptions import MlflowException
 from mlflow.tracking import MlflowClient
 
 from phishing_detection.config import load_config
@@ -20,36 +21,101 @@ PHISHING_THRESHOLD = config["inference"]["phishing_threshold"]
 
 
 # ==========================================
-# 2. CHARGEMENT DU MODÈLE CHAMPION
+# 2. ERREURS DU CHARGEMENT
 # ==========================================
+
+
+class ModelLoadingError(RuntimeError):
+    """Erreur générale de chargement du modèle."""
+
+
+class MLflowUnavailableError(ModelLoadingError):
+    """MLflow est indisponible ou inaccessible."""
+
+
+class ChampionNotFoundError(ModelLoadingError):
+    """Aucun modèle champion disponible."""
+
+
+# ==========================================
+# 3. CHARGEMENT DU MODÈLE CHAMPION
+# ==========================================
+
+
+def get_champion_version() -> str:
+    """Récupère la version actuelle du modèle champion."""
+
+    tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
+
+    if not tracking_uri:
+        raise MLflowUnavailableError(
+            "MLFLOW_TRACKING_URI non configurée"
+        )
+
+    try:
+        mlflow.set_tracking_uri(tracking_uri)
+
+        client = MlflowClient()
+
+        model_version = client.get_model_version_by_alias(
+            name=MODEL_NAME,
+            alias=MODEL_ALIAS,
+        )
+
+        return str(model_version.version)
+
+    except MlflowException as error:
+        error_code = error.error_code
+        message = str(error).lower()
+
+        if (
+            error_code == "RESOURCE_DOES_NOT_EXIST"
+            or (
+                error_code == "INVALID_PARAMETER_VALUE"
+                and "alias" in message
+                and "not found" in message
+            )
+        ):
+            raise ChampionNotFoundError(
+                f"Aucun modèle @{MODEL_ALIAS} disponible"
+            ) from error
+
+        raise MLflowUnavailableError(
+            "Impossible d'interroger le registre MLflow"
+        ) from error
+
+    except Exception as error:
+        raise MLflowUnavailableError(
+            "Impossible de communiquer avec MLflow"
+        ) from error
+
+
+def load_model_version(version: str):
+    """Charge une version précise du modèle depuis MLflow."""
+
+    model_uri = f"models:/{MODEL_NAME}/{version}"
+
+    try:
+        return mlflow.sklearn.load_model(model_uri)
+
+    except Exception as error:
+        raise ModelLoadingError(
+            f"Impossible de charger le modèle version {version}"
+        ) from error
 
 
 def load_champion_model():
     """Charge le modèle champion depuis MLflow."""
 
-    tracking_uri = os.getenv("MLFLOW_TRACKING_URI")
+    version = get_champion_version()
 
-    if not tracking_uri:
-        raise RuntimeError("MLFLOW_TRACKING_URI non configurée")
+    model = load_model_version(version)
 
-    mlflow.set_tracking_uri(tracking_uri)
-
-    client = MlflowClient()
-
-    model_version = client.get_model_version_by_alias(
-        name=MODEL_NAME,
-        alias=MODEL_ALIAS,
-    )
-
-    model_uri = f"models:/{MODEL_NAME}/{model_version.version}"
-
-    model = mlflow.sklearn.load_model(model_uri)
-
-    return model, str(model_version.version)
+    return model, version
 
 
 # ==========================================
-# 3. PRÉDICTION
+# 4. PRÉDICTION
 # ==========================================
 
 

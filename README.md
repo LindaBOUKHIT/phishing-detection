@@ -80,6 +80,12 @@ les garder donnerait un score excellent sur le papier, mais un modèle inutilisa
 Le modèle n'utilise donc que des **features calculées à partir de l'URL**, via un module partagé
 `features.py`, identique à l'entraînement et dans l'API (vérifié par un test de parité).
 
+Pour réduire les biais de PhiUSIIL, un **dataset enrichi** (v1.1, environ 374 000 URLs issues de 4 sources)
+est aussi construit : découpage train / validation / test par groupe de domaines, et suppression des URLs
+contenant des données personnelles. Il est publié dans une
+[Release GitHub](https://github.com/LindaBOUKHIT/phishing-detection/releases/tag/dataset-v1.1.0)
+avec son empreinte SHA-256 et les licences des sources.
+
 Les données ne sont pas versionnées dans git (`data/` est dans le `.gitignore`) : elles sont stockées sur S3.
 
 ---
@@ -117,21 +123,63 @@ Les données ne sont pas versionnées dans git (`data/` est dans le `.gitignore`
 
 ## Installation et lancement
 
-Prérequis : **Docker** et **Docker Compose**.
+Prérequis : **Docker Desktop** (avec Docker Compose) et **Git**. **uv** n'est utile que pour développer.
+
+### 1. Récupérer le projet
 
 ```bash
 git clone https://github.com/LindaBOUKHIT/phishing-detection.git
 cd phishing-detection
 cp .env.example .env
-docker compose up
 ```
 
-| Service | Adresse |
-|---------|---------|
-| Application React | http://localhost:5173 |
-| API FastAPI (documentation) | http://localhost:8000/docs |
-| MLflow | http://localhost:5000 |
-| Grafana | http://localhost:3000 |
+Les valeurs de `.env.example` fonctionnent telles quelles en local. Si le port 5432 est déjà utilisé sur votre
+machine (un PostgreSQL installé, par exemple), changez `POSTGRES_PORT` dans `.env`.
+
+### 2. Lancer la plateforme
+
+```bash
+docker compose up -d --build
+```
+
+Au premier lancement, le service `init` prépare tout seul la plateforme, avant le démarrage de l'API :
+
+- il télécharge PhiUSIIL depuis l'UCI et le dataset enrichi depuis la
+  [Release GitHub](https://github.com/LindaBOUKHIT/phishing-detection/releases/tag/dataset-v1.1.0),
+  vérifie leur empreinte SHA-256 et les envoie dans RustFS ;
+- il entraîne le premier modèle et l'enregistre dans MLflow avec l'alias `@champion`.
+
+Cela prend quelques minutes. Pour suivre ce qui se passe :
+
+```bash
+docker compose logs -f init
+```
+
+La dernière ligne doit afficher `Version 1 enregistrée, champion : True`. Aux lancements suivants, `init` voit
+que tout existe déjà et ne refait rien.
+
+### 3. Ouvrir l'application
+
+| Service | Adresse | Identifiants |
+|---------|---------|--------------|
+| Application | http://localhost:8080 | |
+| API (documentation) | http://localhost:8000/docs | |
+| MLflow | http://localhost:5000 | |
+| Grafana | http://localhost:3000 | `GF_SECURITY_ADMIN_USER` / `GF_SECURITY_ADMIN_PASSWORD` du `.env` |
+| RustFS (console S3) | http://localhost:9001 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` du `.env` |
+
+Pour tester l'API sans l'interface :
+
+```bash
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"url": "http://paypa1-secure-login.com/verify"}'
+```
+
+### Arrêter
+
+```bash
+docker compose down      # arrête tout, les données sont gardées
+docker compose down -v   # arrête tout et efface les données (dataset, modèles, prédictions)
+```
 
 ### Développement local
 
@@ -140,6 +188,20 @@ uv sync                 # installer les dépendances
 uv run ruff check .     # lint
 uv run pytest -q        # tests
 ```
+
+---
+
+## Équipe
+
+Projet réalisé en Scrum (3 sprints, du 3 au 15 décembre 2026), suivi dans Jira.
+
+| Membre | Rôle | Principales contributions |
+|--------|------|---------------------------|
+| Linda Boukhit | Scrum Master, Ops / MLOps | Organisation et contrats, Docker Compose, CI GitHub Actions, reproductibilité |
+| Nassim Mezzai | Data | Dataset et S3, exploration, dataset enrichi multisource, features URL |
+| Bachar Ben Slama | Entraînement | Pipeline d'entraînement, MLflow, comparaison N vs N-1 et promotion `@champion` |
+| Ababacar Ndiaye | API | API FastAPI, nettoyage et preprocessing des données |
+| Ibrahima Baldé | Front et monitoring | Interface React, explications, historique, monitoring Evidently et Grafana, tests |
 
 ---
 
@@ -153,12 +215,14 @@ phishing-detection/
 ├── notebooks/               # EDA, baseline, comparaison des modèles
 ├── src/phishing_detection/
 │   ├── features.py          # features URL (partagées entraînement / inférence)
-│   ├── training/            # production : validation, nettoyage, preprocessing, entraînement
-│   ├── inference/           # inference service : FastAPI, model.py
+│   ├── data/                # chargement S3, validation, nettoyage
+│   ├── training/            # entraînement, enregistrement MLflow, promotion @champion
+│   ├── inference/           # API FastAPI, chargement du modèle
 │   └── monitoring/          # calcul de la dérive (Evidently)
 ├── frontend/                # application React (Vite + TypeScript)
-├── grafana/                 # tableaux de bord et alertes
-├── tests/                   # tests unitaires et de parité
+├── docker/                  # Dockerfiles (API, front, MLflow) et init PostgreSQL
+├── monitoring/grafana/      # tableaux de bord et alertes
+├── tests/                   # tests unitaires, API et parité
 └── docs/                    # contrats entre les blocs, carte du modèle
 ```
 
