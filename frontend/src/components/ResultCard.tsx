@@ -1,4 +1,5 @@
 import type { PredictResponse } from '../types'
+import { Explanations } from './Explanations'
 
 // Même valeur que inference.phishing_threshold dans config.yaml (C3).
 const PHISHING_THRESHOLD = 0.5
@@ -39,6 +40,8 @@ export function ResultCard({ result }: { result: PredictResponse }) {
         <div className="gauge-threshold" style={{ left: `${PHISHING_THRESHOLD * 100}%` }} />
       </div>
       <p className="gauge-caption">Seuil de décision : {PHISHING_THRESHOLD * 100} %</p>
+
+      <Explanations explanations={result.explanations} label={result.label} />
 
       <p className="meta">
         <span className="meta-url">{result.url}</span>

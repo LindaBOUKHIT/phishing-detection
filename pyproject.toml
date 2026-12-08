@@ -19,6 +19,7 @@ dependencies = [
     "pyyaml>=6.0.4",
     "scikit-learn>=1.9.1",
     "sqlalchemy>=2.1.10",
+    "tldextract==5.4.0",
     "uvicorn>=0.55.0",
 ]
 
