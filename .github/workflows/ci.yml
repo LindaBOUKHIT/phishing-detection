@@ -56,6 +56,10 @@ jobs:
       - name: Lint du front
         run: npm run lint
 
+      # Tests unitaires Vitest (fichiers src/**/*.test.ts[x])
+      - name: Tests du front
+        run: npm test
+
       - name: Build du front
         run: npm run build
 
