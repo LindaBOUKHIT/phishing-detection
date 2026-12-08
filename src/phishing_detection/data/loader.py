@@ -1,4 +1,4 @@
-"""Load and validate the PhiUSIIL CSV exclusively from S3."""
+"""Load and validate versioned datasets exclusively from S3."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def load_dataset(
     s3_client: S3Client | None = None,
     config: DataConfig | None = None,
 ) -> pd.DataFrame:
-    """Read, authenticate, parse, and validate PhiUSIIL from S3 only."""
+    """Read, verify, parse, and validate the configured dataset from S3 only."""
     resolved_config = config or load_data_config()
     client = s3_client or get_s3_client(resolved_config)
     raw_key = resolved_config.raw_key or DEFAULT_RAW_KEY
@@ -93,23 +93,27 @@ def load_dataset(
     expected_hash = get_dataset_hash(s3_client=client, config=resolved_config)
     verify_dataset_hash(csv_payload, expected_hash)
 
+    return parse_csv_payload(csv_payload, resolved_config)
+
+
+def parse_csv_payload(csv_payload: bytes, config: DataConfig) -> pd.DataFrame:
+    """Parse the configured encoding and validate before returning any rows."""
     try:
         import pandas as pd
-    except ImportError as exc:
-        raise DatasetValidationError(
-            "pandas est requis pour charger le DataFrame; installez les dépendances du projet"
-        ) from exc
-    try:
-        dataframe = pd.read_csv(io.BytesIO(csv_payload), low_memory=False)
-    except Exception as exc:
-        raise DatasetValidationError("Le CSV PhiUSIIL est illisible") from exc
-    validate_dataset(dataframe, config=resolved_config)
+
+        dataframe = pd.read_csv(
+            io.BytesIO(csv_payload), low_memory=False, compression=config.compression
+        )
+    except (ImportError, OSError, EOFError, TypeError, UnicodeError, ValueError) as exc:
+        raise DatasetValidationError("Le CSV est illisible") from exc
+    validate_dataset(dataframe, config=config)
     return dataframe
 
 
 __all__ = [
     "get_dataset_hash",
     "load_dataset",
+    "parse_csv_payload",
     "validate_dataset",
     "verify_dataset_hash",
 ]
