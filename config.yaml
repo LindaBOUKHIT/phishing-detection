@@ -43,3 +43,22 @@ monitoring:
   reference_sample_size: 5000    # URLs du dataset tirées pour la référence
   reference_path: data/reference_features.parquet  # cache de la référence (non versionné)
   report_path: reports/drift_report.html           # rapport Evidently (non versionné)
+
+# C1 v1: opt-in, sans modifier la source PhiUSIIL brute.
+datasets:
+  v1:
+    data:
+      raw_key: processed/v1.1/partitions.csv.gz
+      compression: gzip
+    validation:
+      required_columns: [URL, label, source, group, split]
+      column_types:
+        URL: string
+        label: integer
+        source: string
+        group: string
+        split: string
+      expected_row_count: 373817
+      expected_label_counts: {0: 153342, 1: 220475}
+      expected_split_counts: {train: 223563, validation: 77117, test: 73137}
+      expected_source_counts: {PhiUSIIL: 232337, ISCX: 35182, OWS: 75977, LegitPhish: 30321}

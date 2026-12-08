@@ -17,12 +17,10 @@ def clean_dataset(
     # 1. Supprimer les URLs vides
     if cleaning.get("drop_empty_urls", True):
         cleaned = cleaned.dropna(subset=["URL"])
-        cleaned = cleaned.loc[
-            cleaned["URL"].str.strip().ne("")
-        ]
+        cleaned = cleaned.loc[cleaned["URL"].str.strip().ne("")]
 
     # 2. Supprimer les URLs de longueur aberrante
-# 2. Supprimer les URLs de longueur aberrante
+    # 2. Supprimer les URLs de longueur aberrante
     min_length = cleaning.get("min_url_length", 1)
     max_length = cleaning.get("max_url_length")
 
@@ -37,9 +35,7 @@ def clean_dataset(
     cleaned = cleaned.loc[lengths.ge(min_length)]
 
     if max_length is not None:
-        cleaned = cleaned.loc[
-            cleaned["URL"].str.len().le(max_length)
-        ]
+        cleaned = cleaned.loc[cleaned["URL"].str.len().le(max_length)]
 
     # 3. Supprimer les URLs dupliquées
     if cleaning.get("drop_duplicates", True):
@@ -49,9 +45,7 @@ def clean_dataset(
         conflicts = cleaned.groupby("URL")[target].nunique()
 
         if conflicts.gt(1).any():
-            raise ValueError(
-                "Des URLs possèdent des labels contradictoires."
-            )
+            raise ValueError("Des URLs possèdent des labels contradictoires.")
 
         cleaned = cleaned.drop_duplicates(subset=["URL"])
 

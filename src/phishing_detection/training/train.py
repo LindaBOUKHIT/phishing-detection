@@ -12,9 +12,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from phishing_detection.config import load_config
-from phishing_detection.data import DataConfig
+from phishing_detection.data import DataConfig, DatasetValidationError, load_data_config
 from phishing_detection.data.cleaning import clean_dataset
-from phishing_detection.data.loader import load_dataset
+from phishing_detection.data.loader import load_dataset, parse_csv_payload
 from phishing_detection.data.validation import DataValidator
 from phishing_detection.features import FEATURE_NAMES, compute_features
 
@@ -22,40 +22,67 @@ PHISHING_LABEL = 0
 
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
-    """Fit on the training split and score phishing detection on held-out URLs."""
-    model, x_test, y_test = fit_with_test_set(dataset, config)
-    return model, evaluate(model, x_test, y_test)
+    """Fit the pipeline and evaluate the designated holdout."""
+    model, x_holdout, y_holdout = fit_with_test_set(dataset, config)
+    return model, evaluate(model, x_holdout, y_holdout)
 
 
 def fit_with_test_set(
     dataset: pd.DataFrame, config: dict[str, Any]
 ) -> tuple[Pipeline, pd.DataFrame, pd.Series]:
-    """Fit the pipeline and return the exact holdout used for model comparisons."""
-    # Validation du dataset
-    validator = DataValidator(DataConfig.from_mapping(config))
-    validator.validate(dataset)
+    """Return validation for v1 and the random holdout for v0."""
 
-    # Nettoyage du dataset
-    dataset = clean_dataset(dataset, config)
-
+    # Generic structural validation also supports small local fixtures.
+    # The versioned loader enforces the full frozen dataset contract.
+    DataValidator(DataConfig.from_mapping(config)).validate(dataset)
     data_config = config["data"]
-    labels = dataset[data_config["target"]]
-    if labels.isna().any() or set(labels.unique()) != {0, 1}:
-        raise ValueError("Le CSV doit contenir les deux labels (0 = phishing, 1 = légitime).")
+    target = data_config["target"]
 
-    features = pd.DataFrame(
-        [compute_features(url) for url in dataset["URL"]], columns=FEATURE_NAMES
-    )
-    x_train, x_test, y_train, y_test = train_test_split(
-        features,
-        labels,
-        test_size=data_config["test_size"],
-        random_state=data_config["random_state"],
-        stratify=labels,
-    )
+    def matrix(rows: pd.DataFrame) -> pd.DataFrame:
+        return pd.DataFrame([compute_features(url) for url in rows["URL"]], columns=FEATURE_NAMES)
+
+    partition_columns = {"source", "group", "split"}
+    if partition_columns.intersection(dataset.columns):
+        if not partition_columns.issubset(dataset.columns):
+            raise DatasetValidationError("Colonnes source/group/split obligatoires")
+        for column in sorted(partition_columns):
+            values = dataset[column]
+            if (
+                values.isna().any()
+                or pd.api.types.infer_dtype(values, skipna=True) != "string"
+                or values.str.strip().eq("").any()
+            ):
+                raise DatasetValidationError(f"Colonne {column}: valeurs invalides")
+        if not dataset["URL"].is_unique:
+            raise DatasetValidationError("URL dupliquées dans le dataset partitionné")
+        if set(dataset["split"]) != {"train", "validation", "test"}:
+            raise DatasetValidationError("Partitions invalides")
+        if dataset.groupby("group")["split"].nunique().gt(1).any():
+            raise DatasetValidationError("Fuite de groupes entre partitions")
+        if dataset.groupby("split")[target].nunique().ne(2).any():
+            raise DatasetValidationError("Chaque partition doit contenir les deux labels")
+
+        # Never change held-out membership or fit on validation/test rows.
+        train_rows = clean_dataset(dataset.loc[dataset["split"].eq("train")], config)
+        validation_rows = dataset.loc[dataset["split"].eq("validation")]
+        if set(train_rows[target]) != {0, 1}:
+            raise DatasetValidationError("Train doit contenir les deux labels après nettoyage")
+        x_train, x_test = matrix(train_rows), matrix(validation_rows)
+        y_train, y_test = train_rows[target], validation_rows[target]
+    else:
+        dataset = clean_dataset(dataset, config)
+        labels = dataset[target]
+        if set(labels) != {0, 1}:
+            raise DatasetValidationError("Le CSV doit contenir les deux labels (0 et 1)")
+        x_train, x_test, y_train, y_test = train_test_split(
+            matrix(dataset),
+            labels,
+            test_size=data_config["test_size"],
+            random_state=data_config["random_state"],
+            stratify=labels,
+        )
     params = {"random_state": data_config["random_state"], **config["model"]["params"]}
 
-    # Pipeline de preprocessing et d'entraînement
     model = Pipeline(
         [
             ("preprocessor", StandardScaler()),
@@ -86,10 +113,19 @@ def main() -> None:
     """Run training against S3 or an explicitly supplied local CSV."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, help="CSV local de développement")
+    parser.add_argument("--dataset-version", choices=("v0", "v1"), default="v0")
     args = parser.parse_args()
     config = load_config()
-    dataset = load_dataset() if args.csv is None else pd.read_csv(args.csv)
+    data_settings = load_data_config(dataset_version=args.dataset_version)
+    if args.csv is None:
+        dataset = load_dataset(config=data_settings)
+    elif args.dataset_version == "v1":
+        dataset = parse_csv_payload(args.csv.read_bytes(), data_settings)
+    else:
+        dataset = pd.read_csv(args.csv)
     _, metrics = train(dataset, config)
+    if "split" in dataset.columns:
+        print("Métriques validation (test réservé non évalué)")
     for name, value in metrics.items():
         print(f"{name}: {value:.4f}")
 

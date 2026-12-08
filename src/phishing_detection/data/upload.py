@@ -31,7 +31,7 @@ from . import (
     read_s3_object,
     sha256_bytes,
 )
-from .loader import validate_dataset
+from .loader import parse_csv_payload
 
 UCI_DATASET_URL = (
     "https://archive.ics.uci.edu/static/public/967/phiusiil%2Bphishing%2Burl%2Bdataset.zip"
@@ -228,16 +228,7 @@ def read_local_csv(csv_path: str | Path) -> bytes:
 
 def validate_csv_payload(csv_payload: bytes, config: DataConfig) -> None:
     """Parse and validate a CSV payload before it is sent to S3."""
-    try:
-        import pandas as pd
-    except ImportError as exc:
-        raise ConfigurationError("pandas est requis pour valider le CSV avant l'upload") from exc
-
-    try:
-        dataframe = pd.read_csv(io.BytesIO(csv_payload), low_memory=False)
-    except (OSError, TypeError, UnicodeError, ValueError) as exc:
-        raise DatasetValidationError("Le CSV est illisible") from exc
-    validate_dataset(dataframe, config=config)
+    parse_csv_payload(csv_payload, config)
 
 
 def _report_progress(progress: ProgressCallback | None, message: str) -> None:
@@ -296,9 +287,10 @@ def _restore_pair(
     raw_key: str,
     hash_key: str,
     snapshot: tuple[bytes, bytes],
+    content_type: str = "text/csv",
 ) -> None:
     raw_payload, hash_payload = snapshot
-    _put_and_verify(client, bucket, raw_key, raw_payload, "text/csv")
+    _put_and_verify(client, bucket, raw_key, raw_payload, content_type)
     _put_and_verify(client, bucket, hash_key, hash_payload, "text/plain")
 
 
@@ -317,6 +309,7 @@ def upload_csv_payload(
     digest = sha256_bytes(csv_payload)
     raw_key = resolved_config.raw_key or DEFAULT_RAW_KEY
     hash_key = f"{raw_key}.sha256"
+    content_type = "application/gzip" if resolved_config.compression == "gzip" else "text/csv"
     client = s3_client or get_s3_client(resolved_config)
     snapshot = _snapshot_valid_pair(
         client,
@@ -332,7 +325,7 @@ def upload_csv_payload(
             resolved_config.bucket,
             raw_key,
             csv_payload,
-            "text/csv",
+            content_type,
         )
         _report_progress(progress, f"Étape 5/5 : upload du hash vers {hash_key}")
         _put_and_verify(
@@ -355,6 +348,7 @@ def upload_csv_payload(
                 raw_key,
                 hash_key,
                 snapshot,
+                content_type,
             )
         except S3OperationError as restore_error:
             raise S3OperationError(
@@ -379,6 +373,8 @@ def upload_dataset(
     """Validate and upload a local or UCI CSV and its SHA-256 sidecar."""
     resolved_config = config or load_data_config()
     if csv_path is None:
+        if resolved_config.dataset_version == "v1":
+            raise ConfigurationError("Le dataset v1 doit être reconstruit localement")
         _report_progress(progress, "Étape 1/5 : téléchargement du dataset depuis UCI")
         csv_payload = download_dataset(
             source_url=source_url,
