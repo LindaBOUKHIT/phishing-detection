@@ -90,3 +90,19 @@ def test_write_drift_adds_one_row_per_feature_plus_dataset(engine):
     with engine.connect() as connection:
         rows = connection.execute(select(drift_table.c.feature, drift_table.c.is_drifted)).all()
     assert sorted(rows) == [(DATASET_ROW, True), ("url_length", True)]
+
+
+def test_run_forever_keeps_going_after_an_error(monkeypatch):
+    from phishing_detection.monitoring import drift
+
+    calls = []
+
+    def flaky_run(config_path=None):
+        calls.append(config_path)
+        if len(calls) == 1:
+            raise RuntimeError("base pas prête")
+
+    monkeypatch.setattr(drift, "run", flaky_run)
+    monkeypatch.setattr(drift.time, "sleep", lambda seconds: None)
+    drift.run_forever(interval_seconds=1, max_runs=3)
+    assert len(calls) == 3
