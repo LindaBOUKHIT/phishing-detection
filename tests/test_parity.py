@@ -1,0 +1,160 @@
+"""Training-serving parity tests (TICKET-62)."""
+
+from pathlib import Path
+
+import joblib
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from phishing_detection.config import load_config
+from phishing_detection.db import predictions_table
+from phishing_detection.inference import main as api
+from phishing_detection.training import train as training
+
+FIXTURE_PATH = (
+    Path(__file__).parent / "fixtures" / "parity_urls.csv"
+)
+
+MODEL_VERSION = "62"
+
+
+@pytest.fixture
+def parity_dataset():
+    """Load the 20 real URLs selected from PhiUSIIL."""
+    dataset = pd.read_csv(FIXTURE_PATH)
+
+    assert len(dataset) == 20
+    assert dataset["URL"].nunique() == 20
+    assert dataset["label"].value_counts().to_dict() == {
+        0: 10,
+        1: 10,
+    }
+
+    return dataset
+
+
+@pytest.fixture
+def parity_context(parity_dataset, tmp_path, monkeypatch):
+    """Train a real model and capture training features."""
+
+    config = load_config()
+
+    training_features = {}
+
+    original_compute_features = training.compute_features
+
+    def capture_features(url):
+        features = original_compute_features(url)
+        training_features[url] = features.copy()
+        return features
+
+    monkeypatch.setattr(
+        training,
+        "compute_features",
+        capture_features,
+    )
+
+    # Entraînement avec le véritable pipeline
+    model, _ = training.train(parity_dataset, config)
+
+    assert len(training_features) == 20
+
+    # Sérialisation du pipeline complet
+    model_path = tmp_path / "parity_model.joblib"
+    joblib.dump(model, model_path)
+
+    # Chargement indépendant du modèle
+    direct_model = joblib.load(model_path)
+
+    # L'API charge le même artefact sans serveur MLflow
+    monkeypatch.setattr(
+        api,
+        "load_champion_model",
+        lambda: (joblib.load(model_path), MODEL_VERSION),
+    )
+
+    with TestClient(api.app) as client:
+        yield {
+            "client": client,
+            "model": direct_model,
+            "features": training_features,
+            "dataset": parity_dataset,
+            "config": config,
+        }
+
+
+def test_training_serving_parity(parity_context):
+    """Check feature and prediction parity for all 20 URLs."""
+
+    client = parity_context["client"]
+    model = parity_context["model"]
+    training_features = parity_context["features"]
+    dataset = parity_context["dataset"]
+    config = parity_context["config"]
+
+    threshold = config["inference"]["phishing_threshold"]
+
+    phishing_index = list(model.classes_).index(0)
+
+    assert "preprocessor" in model.named_steps
+
+    for url in dataset["URL"]:
+
+        # 1. Features réellement calculées à l'entraînement
+        expected_features = training_features[url]
+
+        # 2. Prédiction directe avec le modèle rechargé
+        features_df = pd.DataFrame(
+            [expected_features],
+            columns=model.feature_names_in_,
+        )
+
+        expected_probability = float(
+            model.predict_proba(features_df)[0][phishing_index]
+        )
+
+        expected_label = (
+            "phishing"
+            if expected_probability >= threshold
+            else "legitimate"
+        )
+
+        # 3. Prédiction via le véritable endpoint
+        response = client.post(
+            "/predict",
+            json={"url": url},
+        )
+
+        assert response.status_code == 200
+
+        result = response.json()
+
+        # 4. Vérification du contrat API
+        assert result["url"] == url
+        assert result["model_version"] == MODEL_VERSION
+        assert result["prediction_id"] is not None
+
+        # 5. Parité des prédictions
+        assert result["label"] == expected_label
+
+        assert result["proba_phishing"] == pytest.approx(
+            expected_probability,
+            rel=1e-9,
+            abs=1e-12,
+        )
+
+        # 6. Récupération des features réellement
+        # calculées par l'API et enregistrées en base
+        with api.app.state.engine.connect() as connection:
+            row = connection.execute(
+                select(predictions_table).where(
+                    predictions_table.c.id
+                    == result["prediction_id"]
+                )
+            ).mappings().one()
+
+        # 7. Parité des features
+        assert row["features"] == expected_features
+        assert row["url"] == url
