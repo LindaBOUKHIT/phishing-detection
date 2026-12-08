@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApiError, sendFeedback } from '../api'
+import { Icon } from './Icon'
 
 type Status = 'idle' | 'sending' | 'sent' | 'error'
 
@@ -26,18 +27,11 @@ export function FeedbackButton({ predictionId, compact = false }: Props) {
     }
   }
 
-  if (status === 'sent' && compact) {
-    return (
-      <span className="feedback-sent compact" role="status">
-        ✓ Signalé
-      </span>
-    )
-  }
-
   if (status === 'sent') {
     return (
-      <p className="feedback-sent" role="status">
-        ✓ Merci&nbsp;! Votre signalement aidera à améliorer le modèle.
+      <p className={compact ? 'feedback-sent compact' : 'feedback-sent'} role="status">
+        <Icon name="check" size={16} />
+        {compact ? 'Signalé' : 'Merci ! Votre signalement aidera à améliorer le modèle.'}
       </p>
     )
   }
@@ -46,12 +40,13 @@ export function FeedbackButton({ predictionId, compact = false }: Props) {
     <div className={compact ? 'feedback compact' : 'feedback'}>
       <button
         type="button"
-        className="secondary"
+        className={compact ? 'ghost' : 'secondary'}
         onClick={handleClick}
         disabled={status === 'sending'}
         title={compact ? "Signaler que le modèle s'est trompé" : undefined}
       >
-        {status === 'sending' ? 'Envoi…' : compact ? 'Signaler une erreur' : "Le modèle s'est trompé"}
+        <Icon name="flag" size={compact ? 14 : 16} />
+        {status === 'sending' ? 'Envoi…' : compact ? 'Signaler' : "Le modèle s'est trompé"}
       </button>
       {error && (
         <p className="feedback-error" role="alert" title={compact ? error : undefined}>

@@ -4,12 +4,12 @@ import { emphasizeNumbers, featureIcon } from './explanationFormat'
 
 describe('featureIcon', () => {
   it('donne une icône propre à chaque type connu', () => {
-    expect(featureIcon('is_https')).toBe('🔒')
-    expect(featureIcon('num_suspicious_words')).toBe('🔑')
+    expect(featureIcon('is_https')).toBe('lock')
+    expect(featureIcon('num_suspicious_words')).toBe('key')
   })
 
   it('retombe sur une icône générique pour une feature inconnue', () => {
-    expect(featureIcon('nouvelle_feature')).toBe('🔎')
+    expect(featureIcon('nouvelle_feature')).toBe('search')
   })
 })
 
@@ -24,7 +24,10 @@ describe('emphasizeNumbers', () => {
   })
 
   it('garde le signe pourcentage avec son nombre', () => {
-    expect(bold(emphasizeNumbers('17 % de caractères spéciaux et 3.5 points'))).toEqual(['17 %', '3.5'])
+    expect(bold(emphasizeNumbers('17 % de caractères spéciaux et 3.5 points'))).toEqual([
+      '17 %',
+      '3.5',
+    ])
   })
 
   it('laisse un message sans nombre intact', () => {

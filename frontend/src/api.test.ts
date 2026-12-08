@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { API_URL, ApiError, getHistory, predict, sendFeedback } from './api'
+import { API_URL, ApiError, getHealth, getHistory, predict, sendFeedback } from './api'
 
 // Remplace fetch par une fausse API qui renvoie `body` avec le code `status`.
 function mockFetch(status: number, body: unknown = {}) {
@@ -116,5 +116,26 @@ describe('sendFeedback', () => {
   it('remonte les erreurs de l’API', async () => {
     mockFetch(503)
     expect(await errorKind(sendFeedback(42, false))).toBe('model_unavailable')
+  })
+})
+
+describe('getHealth', () => {
+  it('lit le statut et la version du modèle servie', async () => {
+    const fetchMock = mockFetch(200, { status: 'ok', model_version: 3 })
+
+    expect(await getHealth()).toEqual({ ok: true, modelVersion: '3' })
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API_URL}/health`)
+  })
+
+  it('signale une API sans modèle chargé', async () => {
+    mockFetch(200, { status: 'degraded', model_version: null })
+
+    expect(await getHealth()).toEqual({ ok: false, modelVersion: null })
+  })
+
+  it('lève une ApiError si l’API est injoignable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+    expect(await errorKind(getHealth())).toBe('unreachable')
   })
 })

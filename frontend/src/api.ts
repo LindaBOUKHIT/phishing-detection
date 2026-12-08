@@ -49,6 +49,22 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
   throw new ApiError('server', `Erreur de l'API (code ${response.status}). Réessayez.`)
 }
 
+export interface Health {
+  ok: boolean
+  modelVersion: string | null
+}
+
+/** `GET /health` : l'API répond-elle, et quel modèle sert-elle ? */
+export async function getHealth(): Promise<Health> {
+  const response = await request('/health')
+  const data = (await response.json()) as Record<string, unknown>
+  const version = data.model_version
+  return {
+    ok: data.status === 'ok',
+    modelVersion: version === null || version === undefined ? null : String(version),
+  }
+}
+
 /** `POST /predict` (contrat C5). */
 export async function predict(url: string): Promise<PredictResponse> {
   const response = await request('/predict', {
