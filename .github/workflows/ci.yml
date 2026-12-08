@@ -1,0 +1,75 @@
+# CI : à chaque PR (et push) vers dev ou main, on vérifie le code.
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+jobs:
+  # Python : style (ruff) et tests (pytest)
+  lint-et-tests:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Récupérer le code du repo
+      - uses: actions/checkout@v7
+
+      # 2. Installer uv (même version que sur nos PC) et Python 3.12
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.12.23"
+          python-version: "3.12"
+
+      # 3. Installer les dépendances exactement comme dans uv.lock
+      - name: Installer les dépendances
+        run: uv sync --locked
+
+      # 4. Vérifier le style et les erreurs avec ruff
+      - name: Ruff
+        run: uv run ruff check .
+
+      # 5. Lancer les tests
+      - name: Pytest
+        run: uv run pytest
+
+  # Front React : lint et build
+  front:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installer Node 24 (même version que sur nos PC)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Installer les dépendances exactement comme dans package-lock.json
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Lint du front
+        run: npm run lint
+
+      - name: Build du front
+        run: npm run build
+
+  # Docker : vérifier que les images se construisent
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build de l'image API
+        run: docker build -f docker/api/Dockerfile -t phishing-api:ci .
+
+      - name: Build de l'image MLflow
+        run: docker build -t phishing-mlflow:ci docker/mlflow
+
+      - name: Build de l'image front
+        run: docker build -f docker/front/Dockerfile -t phishing-front:ci .
