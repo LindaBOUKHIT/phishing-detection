@@ -104,10 +104,10 @@ class DataConfig:
             data = {**data, **_mapping_value(profile, "data")}
             validation = {**validation, **_mapping_value(profile, "validation")}
             if (
-                data.get("raw_key") != "processed/v1/partitions.csv.gz"
+                data.get("raw_key") != "processed/v1.1/partitions.csv.gz"
                 or data.get("compression") != "gzip"
             ):
-                raise ConfigurationError("Le profil v1 exige sa clé processed/v1 et gzip")
+                raise ConfigurationError("Le profil v1 exige sa clé processed/v1.1 et gzip")
 
         required_columns = validation.get("required_columns", DEFAULT_REQUIRED_COLUMNS)
         if not isinstance(required_columns, (list, tuple)) or any(

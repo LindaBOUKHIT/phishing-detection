@@ -66,7 +66,8 @@ def test_profiles_keep_v0_default():
     old = load_data_config()
     new = load_data_config(dataset_version="v1")
     assert old.expected_row_count == 235_795
-    assert new.expected_row_count == 377_088
+    assert new.expected_row_count == 373_817
+    assert new.raw_key == "processed/v1.1/partitions.csv.gz"
     assert new.raw_key != old.raw_key
     assert new.compression == "gzip"
     assert sum(new.expected_label_counts.values()) == new.expected_row_count

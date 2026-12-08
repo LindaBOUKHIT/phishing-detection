@@ -1,29 +1,11 @@
 """TICKET-47 (table predictions) et TICKET-74 (/history, /feedback, table feedback)."""
 
-from unittest.mock import MagicMock, patch
-
-import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from phishing_detection.db import feedback_table, predictions_table
 from phishing_detection.features import FEATURE_NAMES
 from phishing_detection.inference.main import app
-
-
-@pytest.fixture
-def client():
-    model = MagicMock()
-    model.classes_ = np.array([0, 1])
-    model.predict_proba.return_value = np.array([[0.93, 0.07]])
-
-    with patch(
-        "phishing_detection.inference.main.load_champion_model",
-        return_value=(model, "3"),
-    ):
-        with TestClient(app) as test_client:
-            yield test_client
 
 
 def count_rows(table) -> int:

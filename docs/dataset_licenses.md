@@ -1,6 +1,6 @@
 # Sources et droits — dataset enrichi C1 v1 (TICKET-53)
 
-Vérification documentaire : 7 décembre 2026. **Ne pas publier le dataset sur S3 tant que les
+Vérification documentaire : 7 décembre 2026. **Ne pas publier le dataset sur S3 ou GitHub tant que les
 vérifications de provenance restantes ne sont pas terminées.** Une empreinte SHA-256 garantit
 l'identité des octets, pas les droits de redistribution. Ne pas ouvrir les URL du corpus.
 
@@ -31,9 +31,8 @@ l'identité des octets, pas les droits de redistribution. Ne pas ouvrir les URL 
 - Part 1, version 1 : https://doi.org/10.5281/zenodo.10775260 ; dépôt avec licence CC BY 4.0
   affichée à https://doi.org/10.5281/zenodo.10775259.
 - Les deux fiches annoncent `OWS_URL_DS.csv` avec le même MD5
-  `9464c466a5b3aa20b9dc7fe4edb3643d`. **Comparer le MD5 du fichier local** avant publication.
-  Le SHA-256 local est fixé dans `rebuild_v1.py`. L'identité des octets avec la version sous
-  CC BY 4.0 est à confirmer localement.
+  `9464c466a5b3aa20b9dc7fe4edb3643d`. MD5 du fichier local confirmé (voir vérifications complémentaires).
+  Le SHA-256 local est fixé dans `rebuild_v1.py`. Le MD5 local correspond à celui annoncé pour la version CC BY 4.0.
 - Citation complémentaire demandée : Granitzer et al., *Impact and development of an Open Web Index
   for open web search*, 2023, https://doi.org/10.1002/asi.24818.
 - Transformation : retenir Benign (1) et Malicious/Phishing (0) seulement, écarter les autres
@@ -81,3 +80,14 @@ il ne constitue pas un contrôle juridique automatique. Restreindre l'accès au 
 
 - Reconstruction du dataset : 377088 lignes, contenu et
   partitions strictement identiques à la référence EDA.
+
+## Révision v1.1.0 — filtrage de confidentialité
+
+Transformation supplémentaire commune aux quatre sources : retrait de 3 271 URL
+par le module `data/privacy.py`, après le partitionnement historique. Le corpus
+filtré contient 373 817 URL ; ISCX passe de 35 378 à 35 182 URL. Aucun changement
+sur les autres lignes. Zéro détection résiduelle selon les 11 contrôles, sans
+certification d'anonymisation. Les attributions et conditions des sources restent
+applicables. La correspondance avec le fichier officiel UNB n'est pas établie.
+La distribution reste conditionnée à la vérification des droits et des risques
+résiduels de confidentialité ; ne pas diffuser le corpus historique ni l'audit brut.

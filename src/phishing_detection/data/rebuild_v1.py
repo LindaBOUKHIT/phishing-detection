@@ -11,6 +11,7 @@ import ipaddress
 import json
 import re
 import sys
+from dataclasses import replace
 from functools import lru_cache
 from importlib.metadata import version
 from pathlib import Path
@@ -31,8 +32,24 @@ from . import (
     sha256_bytes,
 )
 from .loader import parse_csv_payload, validate_dataset
+from .privacy import filter_sensitive_urls
 from .upload import upload_csv_payload
 
+RELEASE_SHA256 = "41683bbdac48fe7c131a42d73fdc7272c75c82cb51bc7566180945a8532b3eae"
+EXPECTED_REMOVED = 3_271
+EXPECTED_DETECTIONS = {
+    "EMAIL": 1202,
+    "PASSWORD": 21,
+    "TOKEN": 220,
+    "API_KEY": 0,
+    "URL_CREDENTIALS": 6,
+    "JWT": 0,
+    "KNOWN_SECRET_FORMAT": 0,
+    "PHONE": 4,
+    "PERSONAL_PARAMETER": 248,
+    "PAYMENT_PARAMETER": 0,
+    "OPAQUE_PARAMETER": 1853,
+}
 SEED = 42
 TEST_SIZE = 0.2
 COLUMNS = ["URL", "label", "source", "group", "split"]
@@ -205,14 +222,15 @@ def rebuild(data_dir: Path) -> tuple[pd.DataFrame, dict[str, str]]:
 
 
 def canonical_payload(frame: pd.DataFrame) -> tuple[bytes, str]:
-    """Canonical LF CSV; gzip header has neither time nor filename."""
-    csv_bytes = frame.to_csv(index=False, lineterminator="\n", quoting=csv.QUOTE_ALL).encode(
-        "utf-8"
-    )
+    """Canonical LF CSV matching the first privacy-filter export; gzip without time/name."""
     buffer = io.BytesIO()
     with gzip.GzipFile(filename="", fileobj=buffer, mode="wb", mtime=0) as stream:
-        stream.write(csv_bytes)
-    return buffer.getvalue(), sha256_bytes(csv_bytes)
+        with io.TextIOWrapper(stream, encoding="utf-8", newline="") as text:
+            writer = csv.writer(text, lineterminator="\n")
+            writer.writerow(frame.columns)
+            writer.writerows(frame.itertuples(index=False, name=None))
+    payload = buffer.getvalue()
+    return payload, sha256_bytes(gzip.decompress(payload))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -235,15 +253,51 @@ def main(argv: list[str] | None = None) -> int:
             )
         config = load_data_config(dataset_version="v1")
         frame, hashes = rebuild(args.data_dir)
-        validate_dataset(frame, config)
+        base_config = replace(
+            config,
+            expected_row_count=377_088,
+            expected_label_counts={0: 156415, 1: 220673},
+            expected_split_counts={"train": 225613, "validation": 77750, "test": 73725},
+            expected_source_counts={
+                "PhiUSIIL": 235287,
+                "ISCX": 35378,
+                "OWS": 75978,
+                "LegitPhish": 30445,
+            },
+        )
+        validate_dataset(frame, base_config)
         if args.reference is not None:
             reference = pd.read_csv(args.reference, compression="gzip", low_memory=False)
             pd.testing.assert_frame_equal(frame, reference, check_dtype=False)
+        # Apply the exact offline audit only after recreating historical partitions.
+        original_rows = len(frame)
+        frame, detections = filter_sensitive_urls(frame)
+        if original_rows - len(frame) != EXPECTED_REMOVED or detections != EXPECTED_DETECTIONS:
+            raise DatasetIntegrityError("Filtrage différent de l'audit de référence")
+        validate_dataset(frame, config)
+        _, residual = filter_sensitive_urls(frame)
+        if any(residual.values()):
+            raise DatasetIntegrityError("Motifs résiduels après filtrage")
         payload, csv_hash = canonical_payload(frame)
         pd.testing.assert_frame_equal(frame, parse_csv_payload(payload, config), check_dtype=False)
         digest = sha256_bytes(payload)
+        if args.publish and digest != RELEASE_SHA256:
+            raise DatasetIntegrityError("Empreinte gzip différente de la release validée")
+        if args.out.exists() and any(args.out.iterdir()):
+            raise DatasetIntegrityError("Dossier de sortie non vide: choisir un nouveau dossier")
         metadata = {
             "dataset_version": "v1",
+            "dataset_release": "v1.1.0",
+            "privacy_filter": {
+                "policy": "remove_all_flagged_urls_v1",
+                "original_rows": original_rows,
+                "removed_rows": original_rows - len(frame),
+                "detections_before": detections,
+                "detections_after": residual,
+                "privacy_certified": False,
+            },
+            "release_gzip_sha256": RELEASE_SHA256,
+            "release_gzip_matches": digest == RELEASE_SHA256,
             "seed": SEED,
             "test_size": TEST_SIZE,
             "caps": CAPS,
@@ -270,7 +324,9 @@ def main(argv: list[str] | None = None) -> int:
         (args.out / "manifest.json").write_bytes(manifest)
         print(f"Reconstruction validée: {len(frame)} lignes, SHA-256 {digest}")
         if args.reference is not None:
-            print("Toutes les lignes et partitions sont identiques à la référence EDA.")
+            print("Pool historique identique à la référence EDA avant filtrage.")
+        print(f"Filtrage: {original_rows - len(frame)} URL retirées, zéro détection résiduelle.")
+        print(f"SHA gzip identique à la release: {digest == RELEASE_SHA256}")
         if args.publish:
             license_path = Path(__file__).resolve().parents[3] / "docs/dataset_licenses.md"
             license_bytes = license_path.read_bytes()

@@ -9,10 +9,13 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from phishing_detection.config import load_config
-from phishing_detection.data import load_data_config
+from phishing_detection.data import DataConfig, DatasetValidationError, load_data_config
+from phishing_detection.data.cleaning import clean_dataset
 from phishing_detection.data.loader import load_dataset, parse_csv_payload
+from phishing_detection.data.validation import DataValidator
 from phishing_detection.features import FEATURE_NAMES, compute_features
 
 PHISHING_LABEL = 0
@@ -20,45 +23,65 @@ PHISHING_LABEL = 0
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
     """Fit on the training split and score phishing detection on held-out URLs."""
+
+    # Generic structural validation also supports small local fixtures.
+    # The versioned loader enforces the full frozen dataset contract.
+    DataValidator(DataConfig.from_mapping(config)).validate(dataset)
     data_config = config["data"]
-    labels = dataset[data_config["target"]]
-    if labels.isna().any() or set(labels.unique()) != {0, 1}:
-        raise ValueError("Le CSV doit contenir les deux labels (0 = phishing, 1 = légitime).")
+    target = data_config["target"]
 
     def matrix(rows: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame([compute_features(url) for url in rows["URL"]], columns=FEATURE_NAMES)
 
-    if {"group", "source"}.intersection(dataset.columns) and "split" not in dataset.columns:
-        raise ValueError("Partition split manquante pour un dataset enrichi")
-    if "split" in dataset.columns:
-        if not {"group", "source"}.issubset(dataset.columns):
-            raise ValueError("Le dataset partitionné doit fournir group et source")
+    partition_columns = {"source", "group", "split"}
+    if partition_columns.intersection(dataset.columns):
+        if not partition_columns.issubset(dataset.columns):
+            raise DatasetValidationError("Colonnes source/group/split obligatoires")
+        for column in sorted(partition_columns):
+            values = dataset[column]
+            if (
+                values.isna().any()
+                or pd.api.types.infer_dtype(values, skipna=True) != "string"
+                or values.str.strip().eq("").any()
+            ):
+                raise DatasetValidationError(f"Colonne {column}: valeurs invalides")
         if not dataset["URL"].is_unique:
-            raise ValueError("URL dupliquées dans le dataset partitionné")
+            raise DatasetValidationError("URL dupliquées dans le dataset partitionné")
         if set(dataset["split"]) != {"train", "validation", "test"}:
-            raise ValueError("Partitions invalides")
-        if dataset["group"].isna().any() or dataset.groupby("group")["split"].nunique().gt(1).any():
-            raise ValueError("Fuite de groupes entre partitions")
-        train_rows = dataset.loc[dataset["split"].eq("train")]
-        validation_rows = dataset.loc[dataset["split"].eq("validation")]
-        if any(
-            set(rows[data_config["target"]]) != {0, 1} for rows in (train_rows, validation_rows)
-        ):
-            raise ValueError("Train et validation doivent contenir les deux labels")
+            raise DatasetValidationError("Partitions invalides")
+        if dataset.groupby("group")["split"].nunique().gt(1).any():
+            raise DatasetValidationError("Fuite de groupes entre partitions")
+        if dataset.groupby("split")[target].nunique().ne(2).any():
+            raise DatasetValidationError("Chaque partition doit contenir les deux labels")
 
+        # Never change held-out membership or fit on validation/test rows.
+        train_rows = clean_dataset(dataset.loc[dataset["split"].eq("train")], config)
+        validation_rows = dataset.loc[dataset["split"].eq("validation")]
+        if set(train_rows[target]) != {0, 1}:
+            raise DatasetValidationError("Train doit contenir les deux labels après nettoyage")
         x_train, x_test = matrix(train_rows), matrix(validation_rows)
-        y_train, y_test = train_rows[data_config["target"]], validation_rows[data_config["target"]]
+        y_train, y_test = train_rows[target], validation_rows[target]
     else:
-        features = matrix(dataset)
+        dataset = clean_dataset(dataset, config)
+        labels = dataset[target]
+        if set(labels) != {0, 1}:
+            raise DatasetValidationError("Le CSV doit contenir les deux labels (0 et 1)")
         x_train, x_test, y_train, y_test = train_test_split(
-            features,
+            matrix(dataset),
             labels,
             test_size=data_config["test_size"],
             random_state=data_config["random_state"],
             stratify=labels,
         )
     params = {"random_state": data_config["random_state"], **config["model"]["params"]}
-    model = Pipeline([("classifier", LogisticRegression(**params))])
+
+    model = Pipeline(
+        [
+            ("preprocessor", StandardScaler()),
+            ("classifier", LogisticRegression(**params)),
+        ]
+    )
+
     model.fit(x_train, y_train)
     predictions = model.predict(x_test)
     metrics = {

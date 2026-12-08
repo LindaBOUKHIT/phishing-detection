@@ -15,6 +15,9 @@ validation:
 
 cleaning:
   drop_duplicates: true
+  drop_empty_urls: true
+  min_url_length: 1
+  max_url_length: null
 
 model:
   name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
@@ -44,7 +47,7 @@ monitoring:
 datasets:
   v1:
     data:
-      raw_key: processed/v1/partitions.csv.gz
+      raw_key: processed/v1.1/partitions.csv.gz
       compression: gzip
     validation:
       required_columns: [URL, label, source, group, split]
@@ -54,7 +57,7 @@ datasets:
         source: string
         group: string
         split: string
-      expected_row_count: 377088
-      expected_label_counts: {0: 156415, 1: 220673}
-      expected_split_counts: {train: 225613, validation: 77750, test: 73725}
-      expected_source_counts: {PhiUSIIL: 235287, ISCX: 35378, OWS: 75978, LegitPhish: 30445}
+      expected_row_count: 373817
+      expected_label_counts: {0: 153342, 1: 220475}
+      expected_split_counts: {train: 223563, validation: 77117, test: 73137}
+      expected_source_counts: {PhiUSIIL: 232337, ISCX: 35182, OWS: 75977, LegitPhish: 30321}

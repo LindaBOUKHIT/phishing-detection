@@ -47,9 +47,9 @@ comparaisons N vs N-1 se fassent sur le même test ? *Proposition : oui.*
 ### Extension C1 v1 (TICKET-53, à relire)
 
 Le C1 brut reste disponible et inchangé. Le profil explicite `v1` de `config.yaml`
-charge `processed/v1/partitions.csv.gz` et son sidecar `.sha256` dans le même bucket.
-Les colonnes sont `URL, label, source, group, split` ; 377 088 lignes, partitions
-train 225 613, validation 77 750, test 73 725. La convention des labels ne change pas.
+charge la révision v1.1.0 : `processed/v1.1/partitions.csv.gz` et son sidecar `.sha256`.
+Les colonnes sont `URL, label, source, group, split` ; 373 817 lignes, partitions
+train 223 563, validation 77 117, test 73 137. La convention des labels ne change pas.
 Les groupes sont disjoints entre partitions. Aucun nouveau split aléatoire sur v1.
 La sélection et le tuning utilisent train/validation ; le test est réservé.
 Le manifeste contient les quatre SHA-256 sources, les versions et le SHA-256 du CSV canonique.
@@ -130,7 +130,7 @@ FEATURE_NAMES = [
 - Liste des mots suspects (si retenue) : `login`, `signin`, `verify`, `secure`, `account`, `update`, `password`, `confirm`, `wallet`, `payment`, `support`, `bank`.
 - Exclusions maintenues : HTML/réseau, identifiant, `Domain`/`TLD` bruts, statistiques précalculées `URLSimilarityIndex`, `TLDLegitimateProb`, `URLCharProb`, et `CharContinuationRate` (convention non validée).
 
-**Resultats exploratoires :**
+**Resultats exploratoires historiques (avant filtrage) :**
 - Notebook 02 : reference PhiUSIIL et identification du biais.
 - Notebook 03 : correction du biais avec quatre sources.
 - Configuration C : PhiUSIIL, ISCX, LegitPhish et OWS.
@@ -349,3 +349,52 @@ CREATE TABLE drift (
 3. Ajout automatique de `http://` (C5) : oui / non
 4. Seuil de décision `phishing_threshold` à 0,5 (C3) : on garde / on ajuste après l'évaluation
 5. Nom du modèle `phishing-url-classifier` (C4) : validé / autre
+
+## Révision v1.1.0 — filtrage de confidentialité
+
+Contrôle local du 8 décembre 2026. Le pool historique de 377 088 URL est conservé
+comme référence à accès restreint. Le profil de chargement `v1` désigne désormais
+la révision filtrée v1.1.0, stockée sous `processed/v1.1/partitions.csv.gz`.
+La clé `processed/v1/` historique n'est pas écrasée ; le profil v0 reste inchangé.
+
+- 3 271 URL retirées par 11 contrôles heuristiques hors ligne, après partitionnement.
+- 373 817 URL restantes : 153 342 phishing (0), 220 475 légitimes (1).
+- Train : 223 563 ; validation : 77 117 ; test réservé : 73 137.
+- Sources : PhiUSIIL 232 337 ; ISCX 35 182 ; OWS 75 977 ; LegitPhish 30 321.
+- Aucun doublon, aucune valeur manquante, aucune fuite de groupe entre partitions.
+- Les lignes restantes, leurs labels et leurs partitions sont inchangés.
+- Second audit : zéro détection selon les mêmes 11 règles ; ce n'est pas une
+  certification d'anonymisation. La provenance ISCX reste à confirmer.
+- SHA-256 gzip : `41683bbdac48fe7c131a42d73fdc7272c75c82cb51bc7566180945a8532b3eae`. Reconstruction identique au filtrage initial.
+
+### Vérification ciblée de l'EDA après filtrage
+
+Résultats de l'exécution locale rapportée le 8 décembre, sans réexécuter la
+sélection par ablation : 29 candidates, seed 42, budget de 30 000 par classe,
+validation commune de 30 034 observations et HistGradientBoosting (80 itérations,
+15 feuilles maximum, early stopping désactivé). Pondération par source et classe.
+Le test n'a pas été utilisé pour le calcul des features ni pour le choix du modèle.
+
+| Configuration | Features | Macro-F1 | AUC | Rappel phishing | FPR | Pire rappel |
+|---|---:|---:|---:|---:|---:|---:|
+| A - PhiUSIIL - 4 features | 4 | 0.562412 | 0.618422 | 0.997067 | 0.750100 | 0.000000 |
+| B - PhiUSIIL + ISCX - 29 features | 29 | 0.730547 | 0.867471 | 0.994733 | 0.500585 | 0.000000 |
+| C - 4 sources - 29 features | 29 | 0.836376 | 0.935289 | 0.836800 | 0.164047 | 0.529412 |
+| C - 4 sources - 13 features | 13 | 0.844378 | 0.936706 | 0.833133 | 0.144338 | 0.617647 |
+
+| Métrique | Avant | Après | Écart (points de %) |
+|---|---:|---:|---:|
+| macro_f1 | 0.858107 | 0.844378 | -1.3729 |
+| auc | 0.940308 | 0.936706 | -0.3602 |
+| recall_phishing | 0.842067 | 0.833133 | -0.8933 |
+| false_positive_rate | 0.125779 | 0.144338 | +1.8559 |
+
+Les 13 features sont conservées : elles surpassent les 29 sur le macro-F1,
+l'AUC et le FPR de cette validation. Le rappel phishing est légèrement inférieur.
+La comparaison avant/après est indicative (échantillons différents) et ne prouve
+pas l'optimalité de la sélection. Biais de provenance et de période possibles.
+Ces résultats ne sont pas ceux du modèle final TICKET-56.
+
+Les fichiers locaux `eda_filtered_results.csv` et `eda_filtered_comparison.csv`
+contiennent les résultats agrégés. L'EDA historique et ses sorties ne sont pas
+remplacées par les chiffres de cette vérification ciblée.
