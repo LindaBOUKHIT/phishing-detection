@@ -13,24 +13,25 @@ from phishing_detection.db import predictions_table
 from phishing_detection.inference import main as api
 from phishing_detection.training import train as training
 
-FIXTURE_PATH = (
-    Path(__file__).parent / "fixtures" / "parity_urls.csv"
-)
+FIXTURE_PATH = Path(__file__).parent / "fixtures" / "parity_urls.csv"
 
 MODEL_VERSION = "62"
+
+EXPECTED_URL_COUNT = 28
+EXPECTED_CLASS_COUNTS = {
+    0: 14,
+    1: 14,
+}
 
 
 @pytest.fixture
 def parity_dataset():
-    """Load the 20 real URLs selected from PhiUSIIL."""
-    dataset = pd.read_csv(FIXTURE_PATH)
+    """Load real PhiUSIIL URLs and synthetic edge cases."""
+    dataset = pd.read_csv(FIXTURE_PATH, encoding="utf-8")
 
-    assert len(dataset) == 20
-    assert dataset["URL"].nunique() == 20
-    assert dataset["label"].value_counts().to_dict() == {
-        0: 10,
-        1: 10,
-    }
+    assert len(dataset) == EXPECTED_URL_COUNT
+    assert dataset["URL"].nunique() == EXPECTED_URL_COUNT
+    assert dataset["label"].value_counts().to_dict() == EXPECTED_CLASS_COUNTS
 
     return dataset
 
@@ -59,7 +60,7 @@ def parity_context(parity_dataset, tmp_path, monkeypatch):
     # Entraînement avec le véritable pipeline
     model, _ = training.train(parity_dataset, config)
 
-    assert len(training_features) == 20
+    assert len(training_features) == len(parity_dataset)
 
     # Sérialisation du pipeline complet
     model_path = tmp_path / "parity_model.joblib"
@@ -86,7 +87,7 @@ def parity_context(parity_dataset, tmp_path, monkeypatch):
 
 
 def test_training_serving_parity(parity_context):
-    """Check feature and prediction parity for all 20 URLs."""
+    """Check feature and prediction parity for all fixture URLs."""
 
     client = parity_context["client"]
     model = parity_context["model"]
@@ -101,7 +102,6 @@ def test_training_serving_parity(parity_context):
     assert "preprocessor" in model.named_steps
 
     for url in dataset["URL"]:
-
         # 1. Features réellement calculées à l'entraînement
         expected_features = training_features[url]
 
@@ -111,15 +111,9 @@ def test_training_serving_parity(parity_context):
             columns=model.feature_names_in_,
         )
 
-        expected_probability = float(
-            model.predict_proba(features_df)[0][phishing_index]
-        )
+        expected_probability = float(model.predict_proba(features_df)[0][phishing_index])
 
-        expected_label = (
-            "phishing"
-            if expected_probability >= threshold
-            else "legitimate"
-        )
+        expected_label = "phishing" if expected_probability >= threshold else "legitimate"
 
         # 3. Prédiction via le véritable endpoint
         response = client.post(
@@ -148,12 +142,15 @@ def test_training_serving_parity(parity_context):
         # 6. Récupération des features réellement
         # calculées par l'API et enregistrées en base
         with api.app.state.engine.connect() as connection:
-            row = connection.execute(
-                select(predictions_table).where(
-                    predictions_table.c.id
-                    == result["prediction_id"]
+            row = (
+                connection.execute(
+                    select(predictions_table).where(
+                        predictions_table.c.id == result["prediction_id"]
+                    )
                 )
-            ).mappings().one()
+                .mappings()
+                .one()
+            )
 
         # 7. Parité des features
         assert row["features"] == expected_features

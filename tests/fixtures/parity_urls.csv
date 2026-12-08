@@ -19,3 +19,11 @@ http://www.learnbester.com,0
 https://www.atelierozmoz.be,1
 https://www.boxturtles.com,1
 http://www.lwe-shaparak.ga,0
+https://example.com/search?q=python&page=2,1
+https://example.com/?id=123&action=verify,0
+http://192.0.2.10/login,0
+http://[2001:db8::1]/account,0
+https://café.example/menu,1
+https://example.com/été,1
+https://example.com:8443/login,0
+https://example.org:8080/documentation,1
