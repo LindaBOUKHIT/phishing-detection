@@ -308,7 +308,7 @@ def test_reordered_features_message_shows_both_orders():
     assert f"ordre de l'API : {FEATURE_NAMES}" in str(error.value)
 
 
-@pytest.mark.parametrize("n_features", [3, 12, 14])
+@pytest.mark.parametrize("n_features", [3, len(FEATURE_NAMES) - 1, len(FEATURE_NAMES) + 1])
 def test_numpy_model_with_wrong_feature_count_is_refused(n_features):
     with pytest.raises(IncompatibleModelError, match=f"entraîné sur {n_features} features"):
         check_feature_compatibility(_fitted_on_array(n_features))
@@ -318,7 +318,7 @@ def test_numpy_model_with_right_feature_count_is_accepted_with_a_warning(caplog)
     """Sans noms de colonnes, seul le nombre se vérifie : accepté, mais on le signale."""
     check_feature_compatibility(_fitted_on_array(len(FEATURE_NAMES)))
 
-    assert "seul leur nombre (13)" in caplog.text
+    assert f"seul leur nombre ({len(FEATURE_NAMES)})" in caplog.text
 
 
 def test_model_saying_nothing_about_columns_is_accepted_with_a_warning(caplog):
@@ -331,11 +331,18 @@ def test_gradient_boosting_pipeline_on_current_features_is_accepted():
     check_feature_compatibility(_gradient_boosting_on(FEATURE_NAMES))
 
 
-def test_gradient_boosting_without_is_https_is_refused():
-    """Le cas de TICKET-93 : modèle à 12 features (sans is_https) face à une API à 13."""
-    columns = [name for name in FEATURE_NAMES if name != "is_https"]
+def test_gradient_boosting_from_another_feature_version_is_refused():
+    """Le cas de TICKET-93 : un modèle avec ou sans is_https face à l'API de l'autre version.
 
-    with pytest.raises(IncompatibleModelError, match=r"inconnues du modèle : \['is_https'\]"):
+    Écrit pour rester vrai des deux côtés : en v1, un modèle sans is_https est refusé ; en v2,
+    un modèle v1 qui l'utilise encore l'est aussi.
+    """
+    if "is_https" in FEATURE_NAMES:
+        columns = [name for name in FEATURE_NAMES if name != "is_https"]
+    else:
+        columns = ["is_https", *FEATURE_NAMES]
+
+    with pytest.raises(IncompatibleModelError, match="is_https"):
         check_feature_compatibility(_gradient_boosting_on(columns))
 
 
