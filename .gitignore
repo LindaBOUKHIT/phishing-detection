@@ -41,6 +41,15 @@ frontend/dist/
 
 # Volumes Docker locaux (MinIO, Postgres, Grafana)
 volumes/
+data/raw/
+# MLflow local
+mlflow.db
+mlflow.db-journal
+mlflow.db-shm
+mlflow.db-wal
+mlruns/
+mlartifacts/
+
 # Rapports Evidently
 reports/
 # MLflow artifacts

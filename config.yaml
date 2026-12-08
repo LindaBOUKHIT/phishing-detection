@@ -15,6 +15,9 @@ validation:
 
 cleaning:
   drop_duplicates: true
+  drop_empty_urls: true
+  min_url_length: 1
+  max_url_length: null
 
 model:
   name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
@@ -28,6 +31,7 @@ mlflow:
   experiment: phishing-detection
   registered_model: phishing-url-classifier
   champion_alias: champion
+  challenger_alias: challenger
 
 inference:
   phishing_threshold: 0.5        # proba au-dessus de laquelle on répond "phishing"
