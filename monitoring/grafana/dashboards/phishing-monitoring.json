@@ -1,21 +1,35 @@
 {
   "uid": "phishing-monitoring",
   "title": "Phishing Detection : monitoring",
-  "description": "Prédictions de production (table predictions) et dérive des données calculée par Evidently (table drift). TICKET-66.",
-  "tags": ["phishing", "monitoring"],
+  "description": "Prédictions de production (table predictions) et dérive des données calculée par Evidently (table drift). TICKET-66, TICKET-76.",
+  "tags": [
+    "phishing",
+    "monitoring"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
-  "time": { "from": "now-24h", "to": "now" },
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "panels": [
     {
       "id": 1,
       "type": "stat",
       "title": "Prédictions (période)",
-      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -25,14 +39,30 @@
           "rawSql": "SELECT count(*) AS \"Prédictions\" FROM predictions WHERE $__timeFilter(created_at)"
         }
       ],
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none" }
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
     },
     {
       "id": 2,
       "type": "stat",
       "title": "Part de phishing (période)",
-      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -46,19 +76,38 @@
         "defaults": {
           "unit": "percent",
           "decimals": 0,
-          "color": { "mode": "fixed", "fixedColor": "#d93a3a" }
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#d93a3a"
+          }
         },
         "overrides": []
       },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "value", "graphMode": "none" }
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      }
     },
     {
       "id": 3,
       "type": "stat",
       "title": "Features en dérive (dernier calcul)",
       "description": "Part des features en dérive au dernier passage de drift.py. Rouge au-delà de monitoring.drift_threshold (config.yaml, 30 %).",
-      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -75,21 +124,43 @@
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              { "color": "#1f9d55", "value": null },
-              { "color": "#d93a3a", "value": 30 }
+              {
+                "color": "#1f9d55",
+                "value": null
+              },
+              {
+                "color": "#d93a3a",
+                "value": 30
+              }
             ]
           }
         },
         "overrides": []
       },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "background", "graphMode": "none" }
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "background",
+        "graphMode": "none"
+      }
     },
     {
       "id": 4,
       "type": "stat",
       "title": "Dernier calcul de dérive",
-      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -99,15 +170,36 @@
           "rawSql": "SELECT max(computed_at) AS \"Calculé le\" FROM drift"
         }
       ],
-      "fieldConfig": { "defaults": { "unit": "dateTimeFromNow" }, "overrides": [] },
-      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "colorMode": "none", "graphMode": "none" }
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "none",
+        "graphMode": "none"
+      }
     },
     {
       "id": 5,
       "type": "timeseries",
       "title": "Prédictions par heure",
-      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -118,10 +210,46 @@
         }
       ],
       "fieldConfig": {
-        "defaults": { "custom": { "drawStyle": "bars", "fillOpacity": 80, "stacking": { "mode": "normal" } } },
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
         "overrides": [
-          { "matcher": { "id": "byName", "options": "phishing" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#d93a3a" } }] },
-          { "matcher": { "id": "byName", "options": "legitimate" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#1f9d55" } }] }
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "phishing"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d93a3a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "legitimate"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f9d55"
+                }
+              }
+            ]
+          }
         ]
       }
     },
@@ -130,8 +258,16 @@
       "type": "timeseries",
       "title": "Score de dérive par feature",
       "description": "Valeur brute d'Evidently : distance (Wasserstein, Jensen-Shannon…) ou p-value selon la feature et la taille des données. 'dataset' = part des features en dérive.",
-      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -141,14 +277,30 @@
           "rawSql": "SELECT computed_at AS time, feature AS metric, drift_score AS value FROM drift WHERE $__timeFilter(computed_at) ORDER BY 1"
         }
       ],
-      "fieldConfig": { "defaults": { "custom": { "showPoints": "always", "lineWidth": 2 } }, "overrides": [] }
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "showPoints": "always",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      }
     },
     {
       "id": 7,
       "type": "table",
       "title": "Dérive au dernier calcul",
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 7 },
-      "datasource": { "type": "grafana-postgresql-datasource", "uid": "phishing-postgres" },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 14,
+        "h": 8
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "phishing-postgres"
+      },
       "targets": [
         {
           "refId": "A",
@@ -162,18 +314,66 @@
         "defaults": {},
         "overrides": [
           {
-            "matcher": { "id": "byName", "options": "État" },
+            "matcher": {
+              "id": "byName",
+              "options": "État"
+            },
             "properties": [
-              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
               {
                 "id": "mappings",
                 "value": [
-                  { "type": "value", "options": { "en dérive": { "color": "#d93a3a", "index": 0 }, "stable": { "color": "#1f9d55", "index": 1 } } }
+                  {
+                    "type": "value",
+                    "options": {
+                      "en dérive": {
+                        "color": "#d93a3a",
+                        "index": 0
+                      },
+                      "stable": {
+                        "color": "#1f9d55",
+                        "index": 1
+                      }
+                    }
+                  }
                 ]
               }
             ]
           }
         ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "alertlist",
+      "title": "Alerte de dérive",
+      "description": "Règle provisionnée dans monitoring/grafana/provisioning/alerting/drift-alert.yml",
+      "gridPos": {
+        "x": 14,
+        "y": 14,
+        "w": 10,
+        "h": 8
+      },
+      "options": {
+        "viewMode": "list",
+        "showInstances": false,
+        "groupMode": "default",
+        "maxItems": 5,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "Dérive",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "normal": true,
+          "error": true,
+          "noData": true
+        }
       }
     }
   ]
