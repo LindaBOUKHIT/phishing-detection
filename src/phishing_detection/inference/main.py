@@ -12,6 +12,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from phishing_detection.config import load_config
+from phishing_detection.data.privacy import mask_url
 from phishing_detection.db import create_tables, feedback_table, get_engine, predictions_table
 from phishing_detection.inference.explain import explain_prediction
 from phishing_detection.inference.model import (
@@ -27,9 +28,7 @@ HISTORY_MAX_LIMIT = 100
 
 config = load_config()
 
-RELOAD_INTERVAL_SECONDS = config["inference"].get(
-    "reload_interval_seconds", 30
-)
+RELOAD_INTERVAL_SECONDS = config["inference"].get("reload_interval_seconds", 30)
 
 
 # ==========================================
@@ -64,9 +63,7 @@ async def lifespan(app: FastAPI):
     manager = app.state.model_manager
 
     try:
-        model, version = await asyncio.to_thread(
-            load_champion_model
-        )
+        model, version = await asyncio.to_thread(load_champion_model)
 
         manager.set_model(model, version)
 
@@ -96,9 +93,7 @@ async def lifespan(app: FastAPI):
 
     # Rechargement automatique du champion (TICKET-63).
     stop_event = asyncio.Event()
-    reload_task = asyncio.create_task(
-        reload_champion_periodically(manager, stop_event)
-    )
+    reload_task = asyncio.create_task(reload_champion_periodically(manager, stop_event))
 
     try:
         yield
@@ -243,9 +238,7 @@ def predict(request: PredictionRequest, app_request: Request):
             detail="L'URL ne peut pas être vide",
         )
 
-    model, model_version = (
-        app_request.app.state.model_manager.get_model()
-    )
+    model, model_version = app_request.app.state.model_manager.get_model()
 
     if model is None:
         raise HTTPException(
@@ -271,11 +264,15 @@ def predict(request: PredictionRequest, app_request: Request):
         logger.exception("Impossible de calculer les explications")
         explanations = []
 
+    # RGPD (TICKET-92) : le modèle a prédit sur l'URL complète, mais on n'enregistre
+    # et ne renvoie que l'URL sans données personnelles ni secrets.
+    stored_url = mask_url(request.url)
+
     return PredictionResponse(
         prediction_id=save_prediction(
-            app_request.app.state.engine, request.url, result, model_version
+            app_request.app.state.engine, stored_url, result, model_version
         ),
-        url=request.url,
+        url=stored_url,
         label=result["label"],
         proba_phishing=result["proba_phishing"],
         model_version=model_version,

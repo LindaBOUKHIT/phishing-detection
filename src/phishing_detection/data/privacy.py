@@ -61,3 +61,51 @@ def filter_sensitive_urls(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, 
         counts.update(detected)
         keep.append(not detected)
     return frame.loc[keep].reset_index(drop=True), {name: counts[name] for name in PATTERNS}
+
+
+# ---------------------------------------------------------------------------
+# Masquage avant stockage (TICKET-92, RGPD) : mêmes règles que le filtre du dataset,
+# mais on remplace les valeurs par *** au lieu de supprimer l'URL.
+# ---------------------------------------------------------------------------
+
+MASK = "***"
+
+_SENSITIVE_KEYS = (
+    r"password|passwd|pwd|pass|motdepasse"
+    r"|access_token|refresh_token|auth_token|id_token|token|sessionid|session_id|sid|jwt|auth"
+    r"|secret|client_secret"
+    r"|api_key|apikey|access_key|secret_key|private_key|aws_access_key_id|aws_secret_access_key"
+    r"|email|e-mail|phone|mobile|telephone|firstname|lastname|first_name|last_name|fullname"
+    r"|birthdate|dob|ssn|passport|address"
+    r"|card_number|cardnumber|creditcard|cvv|cvc|iban"
+)
+_MASKS = (
+    # paramètre sensible : on garde le nom, on masque la valeur
+    (re.compile(rf"(?i)([?&#;](?:{_SENSITIVE_KEYS})=)[^&#;\s]+"), rf"\g<1>{MASK}"),
+    # identifiants dans l'URL : https://user:mdp@site -> https://***@site
+    (re.compile(r"(?i)^((?:[a-z][a-z0-9+.-]*:)?//)[^/@\s]+:[^/@\s]+@"), rf"\g<1>{MASK}@"),
+    # paramètre à valeur longue et opaque (souvent un jeton)
+    (re.compile(r"([?&][^=&\s]{1,60}=)[A-Za-z0-9_-]{40,}(?=[&#;\s]|$)"), rf"\g<1>{MASK}"),
+    (re.compile(PATTERNS["EMAIL"]), MASK),
+    (re.compile(PATTERNS["JWT"]), MASK),
+    (re.compile(PATTERNS["KNOWN_SECRET_FORMAT"]), MASK),
+    (re.compile(PATTERNS["PHONE"]), MASK),
+)
+_ORIGIN = re.compile(r"^(?:[a-z][a-z0-9+.-]*:)?//[^/?#\s]*", re.IGNORECASE)
+
+
+def mask_url(url: str) -> str:
+    """Remplace par *** les données personnelles et secrets d'une URL, sans la visiter.
+
+    Si une donnée reste détectable après masquage (ex. encodée en %40), on ne garde que
+    le début de l'URL (schéma + hôte), suivi de /***. Le modèle, lui, prédit toujours
+    sur l'URL complète : ce masquage ne sert qu'à ce qu'on enregistre et renvoie.
+    """
+    masked = url
+    for pattern, replacement in _MASKS:
+        masked = pattern.sub(replacement, masked)
+    # « ?email=*** » est déjà masqué : on ne le compte pas comme une donnée restante.
+    if detect_sensitive_patterns(masked.replace(f"={MASK}", "=")):
+        origin = _ORIGIN.match(masked)
+        masked = f"{origin.group(0) if origin else ''}/{MASK}"
+    return masked

@@ -8,7 +8,11 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from phishing_detection.data.privacy import detect_sensitive_patterns, filter_sensitive_urls
+from phishing_detection.data.privacy import (
+    detect_sensitive_patterns,
+    filter_sensitive_urls,
+    mask_url,
+)
 from phishing_detection.data.rebuild_v1 import COLUMNS, canonical_payload
 
 
@@ -65,3 +69,65 @@ def test_csv_serialization_matches_initial_filter():
             writer.writerows(frame.to_dict("records"))
     payload, _ = canonical_payload(frame)
     assert payload == buffer.getvalue()
+
+
+# ---------- TICKET-92 : masquage avant stockage ----------
+
+
+@pytest.mark.parametrize(
+    ("url", "expected"),
+    [
+        (
+            "https://site.test/login?email=jean@mail.test&next=/home",
+            "https://site.test/login?email=***&next=/home",
+        ),
+        ("https://a.test/?token=abc123&x=1", "https://a.test/?token=***&x=1"),
+        ("https://a.test/?pass=x&passport=y&q=ok", "https://a.test/?pass=***&passport=***&q=ok"),
+        ("https://bob:secret@a.test/p", "https://***@a.test/p"),
+        ("https://a.test/u/jean.dupont@mail.test", "https://a.test/u/***"),
+        ("https://a.test/?v=" + "A" * 45 + "&page=2", "https://a.test/?v=***&page=2"),
+        ("example.test/?email=a@b.test", "example.test/?email=***"),
+    ],
+)
+def test_mask_url_hides_values_and_keeps_the_rest(url, expected):
+    assert mask_url(url) == expected
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.google.com",
+        "http://paypa1-secure-login.com/verify",
+        "https://example.test/path?page=2&lang=fr",
+        "",
+    ],
+)
+def test_mask_url_leaves_clean_urls_untouched(url):
+    assert mask_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.test/?x=alice@example.test",
+        "https://example.test/?p%2577d=fake",
+        "https://example.test/?token=fake",
+        "https://example.test/?api_key=fake",
+        "https://fake:fake@example.test/",
+        "https://example.test/eyJabc.def.ghi",
+        "https://example.test/AKIA" + "A" * 16,
+        "https://example.test/+33123456789",
+        "https://example.test/?firstname=fake",
+        "https://example.test/?iban=fake",
+        "https://example.test/?v=" + "A" * 40,
+        "https://example.test/?e=jean%40mail.test",
+    ],
+)
+def test_nothing_detectable_after_masking(url):
+    masked = mask_url(url)
+    assert "fake" not in masked and "alice" not in masked and "jean" not in masked
+    assert not detect_sensitive_patterns(masked.replace("=***", "="))
+
+
+def test_encoded_data_falls_back_to_origin_only():
+    assert mask_url("https://a.test/path?e=jean%40mail.test") == "https://a.test/***"
