@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from sklearn.base import ClassifierMixin
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
@@ -20,6 +22,28 @@ from phishing_detection.features import FEATURE_NAMES, compute_features
 from phishing_detection.inference.explain import attach_reference
 
 PHISHING_LABEL = 0
+
+# Modèles utilisables via `model.name` dans config.yaml (TICKET-58). Le choix vient de la
+# comparaison des notebooks (TICKET-56) : hist_gradient_boosting.
+CLASSIFIERS: dict[str, type[ClassifierMixin]] = {
+    "logistic_regression": LogisticRegression,
+    "hist_gradient_boosting": HistGradientBoostingClassifier,
+    "random_forest": RandomForestClassifier,
+}
+
+# Types que skops (format de sauvegarde MLflow des modèles sklearn) refuse par défaut et
+# qu'il faut déclarer de confiance à l'enregistrement : les arbres du gradient boosting.
+SKOPS_TRUSTED_TYPES = ["sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor"]
+
+
+def build_classifier(model_config: dict[str, Any], random_state: int) -> ClassifierMixin:
+    """Instancie le classifieur nommé dans config.yaml avec ses paramètres."""
+    name = model_config["name"]
+    if name not in CLASSIFIERS:
+        known = ", ".join(sorted(CLASSIFIERS))
+        raise ValueError(f"Modèle inconnu dans config.yaml : {name!r} (attendu : {known})")
+    params = {"random_state": random_state, **(model_config.get("params") or {})}
+    return CLASSIFIERS[name](**params)
 
 
 def train(dataset: pd.DataFrame, config: dict[str, Any]) -> tuple[Pipeline, dict[str, float]]:
@@ -82,12 +106,12 @@ def fit_with_test_set(
             random_state=data_config["random_state"],
             stratify=labels,
         )
-    params = {"random_state": data_config["random_state"], **config["model"]["params"]}
-
+    # Le StandardScaler est sans effet sur les arbres mais garde une seule forme de pipeline
+    # (explications, monitoring et tests lisent `preprocessor` et `classifier`).
     model = Pipeline(
         [
             ("preprocessor", StandardScaler()),
-            ("classifier", LogisticRegression(**params)),
+            ("classifier", build_classifier(config["model"], data_config["random_state"])),
         ]
     )
 
