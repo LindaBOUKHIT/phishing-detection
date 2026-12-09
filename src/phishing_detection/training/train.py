@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 from sklearn.base import ClassifierMixin
-from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 from sklearn.model_selection import train_test_split
@@ -24,11 +24,12 @@ from phishing_detection.inference.explain import attach_reference
 PHISHING_LABEL = 0
 
 # Modèles utilisables via `model.name` dans config.yaml (TICKET-58). Le choix vient de la
-# comparaison des notebooks (TICKET-56) : hist_gradient_boosting.
+# comparaison des notebooks (TICKET-56) : hist_gradient_boosting. N'ajouter un modèle ici
+# qu'avec ses types skops dans SKOPS_TRUSTED_TYPES : sinon MLflow ne peut pas le recharger
+# (test_chaque_modele_propose_se_recharge_depuis_mlflow).
 CLASSIFIERS: dict[str, type[ClassifierMixin]] = {
     "logistic_regression": LogisticRegression,
     "hist_gradient_boosting": HistGradientBoostingClassifier,
-    "random_forest": RandomForestClassifier,
 }
 
 # Types que skops (format de sauvegarde MLflow des modèles sklearn) refuse par défaut et

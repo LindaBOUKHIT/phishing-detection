@@ -12,8 +12,14 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.pipeline import Pipeline
 
 from phishing_detection.config import load_config
-from phishing_detection.features import FEATURE_NAMES
-from phishing_detection.training.train import PHISHING_LABEL, build_classifier, train
+from phishing_detection.features import FEATURE_NAMES, compute_features
+from phishing_detection.training.train import (
+    CLASSIFIERS,
+    PHISHING_LABEL,
+    SKOPS_TRUSTED_TYPES,
+    build_classifier,
+    train,
+)
 
 
 def make_dataset(n_phishing: int = 30, n_legit: int = 30) -> pd.DataFrame:
@@ -154,9 +160,36 @@ def test_gradient_boosting_entraine_avec_les_parametres_de_la_config(config: dic
 
 
 def test_params_absents_acceptes() -> None:
-    classifier = build_classifier({"name": "random_forest"}, random_state=0)
+    classifier = build_classifier({"name": "logistic_regression"}, random_state=0)
 
     assert classifier.random_state == 0
+
+
+@pytest.mark.parametrize("name", sorted(CLASSIFIERS))
+def test_chaque_modele_propose_se_recharge_depuis_mlflow(name: str, config: dict, tmp_path) -> None:
+    """Revue #56 : un modèle proposé dans config.yaml doit pouvoir être enregistré puis
+    rechargé par MLflow (format skops), comme le font register.py et l'API."""
+    import mlflow.sklearn
+
+    config["model"] = {"name": name, "params": {}}
+    if name == "hist_gradient_boosting":
+        config["model"]["params"] = {"max_iter": 20, "min_samples_leaf": 2}
+    model, _ = train(make_dataset(), config)
+
+    path = tmp_path / "model"
+    mlflow.sklearn.save_model(
+        model,
+        str(path),
+        skops_trusted_types=SKOPS_TRUSTED_TYPES,
+        pip_requirements=["scikit-learn"],  # évite l'inférence des dépendances, lente
+    )
+    reloaded = mlflow.sklearn.load_model(str(path))
+
+    assert type(reloaded.named_steps["classifier"]) is CLASSIFIERS[name]
+    x = pd.DataFrame(
+        [compute_features("http://paypa1-secure-login.com/verify")], columns=FEATURE_NAMES
+    )
+    np.testing.assert_allclose(reloaded.predict_proba(x), model.predict_proba(x))
 
 
 def test_modele_inconnu_refuse_avec_la_liste_des_choix() -> None:

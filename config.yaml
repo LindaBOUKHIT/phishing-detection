@@ -21,7 +21,7 @@ cleaning:
 
 model:
   # Retenu par la comparaison des notebooks (TICKET-56, notebooks/02_modeles.ipynb).
-  # Valeurs possibles : logistic_regression, hist_gradient_boosting, random_forest.
+  # Valeurs possibles : logistic_regression, hist_gradient_boosting.
   name: hist_gradient_boosting
   params:
     max_iter: 100
