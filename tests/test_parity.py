@@ -49,21 +49,16 @@ def parity_context(parity_dataset, tmp_path, monkeypatch, request):
     config = load_config()
 
     # Sélection du modèle à tester
+    # Choisi via config.yaml, comme en production (TICKET-58).
     if request.param == "hist_gradient_boosting":
         expected_classifier = HistGradientBoostingClassifier
-
-        config["model"]["params"] = {
-            "max_iter": 50,
-            "min_samples_leaf": 2,
+        config["model"] = {
+            "name": "hist_gradient_boosting",
+            "params": {"max_iter": 50, "min_samples_leaf": 2},
         }
-
-        monkeypatch.setattr(
-            training,
-            "LogisticRegression",
-            HistGradientBoostingClassifier,
-        )
     else:
         expected_classifier = LogisticRegression
+        config["model"] = {"name": "logistic_regression", "params": {}}
 
     training_features = {}
 
