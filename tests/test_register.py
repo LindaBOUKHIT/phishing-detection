@@ -33,9 +33,14 @@ def _dataset() -> pd.DataFrame:
 
 @pytest.fixture
 def config(request) -> dict:
-    """Config du projet ; un nom de modèle propre à chaque test (base MLflow partagée)."""
+    """Config du projet ; un nom de modèle propre à chaque test (base MLflow partagée).
+
+    Régression logistique : ces tests portent sur le registre et la promotion, et elle sépare
+    parfaitement le petit jeu simulé (le gradient boosting de config.yaml a son propre test).
+    """
     config = copy.deepcopy(load_config())
     config["mlflow"]["registered_model"] = f"test-{request.node.name}"
+    config["model"] = {"name": "logistic_regression", "params": {}}
     return config
 
 
@@ -110,6 +115,27 @@ def test_champion_rechargeable_comme_le_fait_l_api(mlflow_local, config):
     proba = model.predict_proba(features)
     assert proba.shape == (1, 2)
     assert list(model.classes_) == [0, 1]  # contrat C4 : 0 = phishing
+
+
+def test_gradient_boosting_enregistre_puis_recharge_comme_le_fait_l_api(mlflow_local, config):
+    """TICKET-58 : le modèle retenu (HGB) passe par skops ; sans SKOPS_TRUSTED_TYPES à
+    l'enregistrement, mlflow.sklearn.load_model refuserait ses arbres (TreePredictor)."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    config["model"] = copy.deepcopy(load_config()["model"])
+    assert config["model"]["name"] == "hist_gradient_boosting"
+    config["model"]["params"]["min_samples_leaf"] = 2  # jeu simulé de 40 URLs
+
+    version, promoted = register(config)
+
+    assert (version, promoted) == ("1", True)
+    name = config["mlflow"]["registered_model"]
+    model = mlflow.sklearn.load_model(f"models:/{name}@{config['mlflow']['champion_alias']}")
+    assert isinstance(model.named_steps["classifier"], HistGradientBoostingClassifier)
+    features = pd.DataFrame(
+        [compute_features("http://paypa1-secure-login.com/verify")], columns=FEATURE_NAMES
+    )
+    assert model.predict_proba(features).shape == (1, 2)
 
 
 def test_f1_egal_au_champion_candidat_en_challenger(mlflow_local, config):
