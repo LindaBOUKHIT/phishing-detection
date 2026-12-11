@@ -11,6 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sqlalchemy import select
 
 from phishing_detection.config import load_config
+from phishing_detection.data.privacy import mask_url
 from phishing_detection.db import predictions_table
 from phishing_detection.features import FEATURE_NAMES
 from phishing_detection.inference import main as api
@@ -152,7 +153,8 @@ def test_training_serving_parity(parity_context):
         result = response.json()
 
         # 4. Vérification du contrat API
-        assert result["url"] == url
+        # TICKET-92 : la réponse renvoie l'URL masquée, la prédiction utilise l'URL complète.
+        assert result["url"] == mask_url(url)
         assert result["model_version"] == MODEL_VERSION
         assert result["prediction_id"] is not None
 
@@ -180,5 +182,5 @@ def test_training_serving_parity(parity_context):
 
         # 7. Parité des features
         assert row["features"] == expected_features
-        assert row["url"] == url
+        assert row["url"] == mask_url(url)
         assert set(row["features"]) == set(FEATURE_NAMES)
