@@ -152,8 +152,8 @@ def test_training_serving_parity(parity_context):
 
         result = response.json()
 
-        # 4. Vérification du contrat API
-        # TICKET-92 : la réponse renvoie l'URL masquée, la prédiction utilise l'URL complète.
+        # 4. Vérification du contrat API : l'URL renvoyée est masquée (TICKET-92),
+        # mais la prédiction et les features restent calculées sur l'URL complète.
         assert result["url"] == mask_url(url)
         assert result["model_version"] == MODEL_VERSION
         assert result["prediction_id"] is not None
@@ -182,5 +182,5 @@ def test_training_serving_parity(parity_context):
 
         # 7. Parité des features
         assert row["features"] == expected_features
-        assert row["url"] == mask_url(url)
+        assert row["url"] == mask_url(url)  # jamais de donnée perso en base (TICKET-92)
         assert set(row["features"]) == set(FEATURE_NAMES)
