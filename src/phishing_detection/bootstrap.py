@@ -38,9 +38,10 @@ RELEASE_URL = (
     "dataset-v1.1.0/partitions.csv.gz"
 )
 DOWNLOAD_TIMEOUT = 300
-# v0 en attendant un modèle v1 qui passe les seuils de config.yaml (le modèle actuel sur v1 :
-# accuracy 0.77, F1 0.69, donc pas de @champion). Passer à "v1" quand ce sera le cas.
-TRAINING_DATASET_VERSION = "v0"
+# Dataset du premier modèle (et du réentraînement automatique, TICKET-77). Depuis le
+# TICKET-94 : v1 (4 sources), avec le gradient boosting de config.yaml et les features v2.
+# Validation v1 : accuracy 0.870, F1 0.825, au-dessus des seuils (0.80 / 0.75).
+TRAINING_DATASET_VERSION = "v1"
 
 
 def dataset_exists(s3_client: S3Client, data_config: DataConfig) -> bool:

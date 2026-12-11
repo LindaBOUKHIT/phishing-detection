@@ -60,3 +60,8 @@ def test_download_release_checks_sha256() -> None:
 def test_download_release_rejects_wrong_file() -> None:
     with pytest.raises(DatasetIntegrityError):
         bootstrap.download_release(expected_sha256="0" * 64, opener=_opener(b"autre fichier"))
+
+
+def test_first_model_is_trained_on_the_enriched_dataset():
+    """TICKET-94 : le premier champion (et le réentraînement auto) utilise v1, pas PhiUSIIL seul."""
+    assert bootstrap.TRAINING_DATASET_VERSION == "v1"

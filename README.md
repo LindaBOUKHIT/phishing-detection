@@ -147,7 +147,8 @@ Au premier lancement, le service `init` prépare tout seul la plateforme, avant 
 - il télécharge PhiUSIIL depuis l'UCI et le dataset enrichi depuis la
   [Release GitHub](https://github.com/LindaBOUKHIT/phishing-detection/releases/tag/dataset-v1.1.0),
   vérifie leur empreinte SHA-256 et les envoie dans RustFS ;
-- il entraîne le premier modèle et l'enregistre dans MLflow avec l'alias `@champion`.
+- il entraîne le premier modèle (gradient boosting, dataset v1.1, features v2) et l'enregistre
+  dans MLflow avec l'alias `@champion`.
 
 Cela prend quelques minutes. Pour suivre ce qui se passe :
 
