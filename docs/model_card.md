@@ -19,8 +19,9 @@ Fiche d'identité du modèle servi par l'API (alias MLflow `@champion` du modèl
 ## 2. Données
 
 **Dataset v1.1** (`processed/v1.1/partitions.csv.gz`, release GitHub `dataset-v1.1.0`) :
-373 817 URLs issues de 4 sources, toutes sous licence CC BY 4.0 (détail dans
-[dataset_licenses.md](dataset_licenses.md)).
+373 817 URLs issues de 4 sources. PhiUSIIL, OWS et LegitPhish sont sous licence CC BY 4.0 ;
+ISCX-URL2016 (UNB) est redistribuable à condition de citer le dataset et son article. Détail et
+citations dans [dataset_licenses.md](dataset_licenses.md).
 
 | Source | URLs | Rôle |
 |---|---:|---|
@@ -114,5 +115,8 @@ signal trompeur (§5).
 - **Retours utilisateurs** : chaque prédiction peut être notée correcte ou non (`/feedback`).
 - **Compatibilité** : l'API refuse un modèle entraîné sur une autre version des features
   (tag MLflow `feature_version`, TICKET-54).
-- **Nouveau modèle** : il ne devient `@champion` que s'il passe les seuils et fait au moins
-  aussi bien que le champion actuel.
+- **Nouveau modèle** : il ne devient `@champion` que s'il passe les seuils (accuracy ≥ 0,80,
+  F1 ≥ 0,75) **et** a un F1 phishing strictement supérieur à celui du champion actuel. À égalité,
+  le champion reste en place et le nouveau modèle reçoit l'alias `@challenger`. S'il n'y a pas
+  encore de champion, ou si le champion utilise d'autres features (on ne peut pas comparer), les
+  seuils suffisent. Les deux modèles sont évalués sur les mêmes données.
