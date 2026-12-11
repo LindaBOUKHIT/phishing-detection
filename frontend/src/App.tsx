@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Footer } from './components/Footer'
 import { Header, type Page } from './components/Header'
 import { AnalyzePage } from './pages/AnalyzePage'
 import { HistoryPage } from './pages/HistoryPage'
@@ -27,6 +28,7 @@ function App() {
         </div>
         {page === 'historique' && <HistoryPage />}
       </main>
+      <Footer />
     </>
   )
 }
