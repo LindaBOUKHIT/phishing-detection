@@ -1,6 +1,6 @@
 # Script de démo (TICKET-84)
 
-> **Version 2 (11/12).** Mise à jour après les derniers merges : gradient boosting en
+> **Version 2 (11/12, corrigée le 12/12 après la revue d'Ababacar).** Mise à jour après les derniers merges : gradient boosting en
 > `@champion` (#56), contrôle de compatibilité du modèle (#48), URLs masquées (#54),
 > réentraînement sur dérive (#57), champion entraîné sur le dataset v1 au premier lancement
 > (#58). Les verdicts sont **à noter la veille** avec le vrai champion (section 2).
@@ -39,16 +39,28 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
 ### La veille
 
 - [ ] Code gelé : `main` à jour, tag `v1.0` (TICKET-86).
-- [ ] Sur la machine de démo, depuis un **clone propre** : `docker compose down -v` (repartir
-      sans ancien volume), puis `docker compose up -d`.
+- [ ] **Répétition générale d'abord** (TICKET-85), sur la machine de démo, en déroulant toute la
+      section 3, simulation de dérive comprise. Y mesurer deux durées et les noter ici :
+      - de la commande de dérive au passage de l'alerte à **Firing** : ____ min ;
+      - de **Firing** à l'apparition du run `trigger = drift` dans MLflow (le réentraînement
+        tourne dans le service `drift` et retarde aussi le calcul suivant) : ____ min.
+      - **Enregistrer la vidéo de secours pendant cette répétition** (section 5) : elle contient
+        la simulation de dérive, qu'on ne relance plus après la remise à zéro.
+- [ ] **Après la répétition**, remettre à zéro : `docker compose down -v`, puis
+      `docker compose up -d`. Indispensable : la répétition a lancé un réentraînement, et la pause
+      de 24 h (`monitoring.retrain_cooldown_hours`) empêcherait celui de la soutenance. `down -v`
+      efface aussi l'historique MLflow (dans PostgreSQL), donc cette pause.
+- [ ] Le `down -v` efface aussi les datasets dans S3 : l'init les retélécharge (le serveur de l'UCI
+      peut être très lent, compter jusqu'à 20 min ; Internet obligatoire). C'est pour ça qu'on le
+      fait **la veille**, pas le jour J.
 - [ ] Attendre la fin du service `init` (`docker compose logs -f init`) : il charge les datasets
       et, faute de `@champion`, **entraîne le premier champion sur le dataset v1** (HGB, 12
       features). Ligne attendue : `Version 1 enregistrée, champion : True`.
 - [ ] `curl http://localhost:8000/health` → `"status": "ok"`, `model_version`, `feature_version: "v2"`.
-- [ ] Tester les URLs de la section 1 et **noter verdicts et pourcentages** (tableau ci-dessous).
+- [ ] Tester les URLs de la section 1 avec ce **vrai champion** et **noter verdicts et
+      pourcentages** (tableau ci-dessous). Ne pas lancer de simulation de dérive après ce point.
 - [ ] Vérifier que le rapport Evidently s'ouvre (`reports/drift_report.html`).
-- [ ] Enregistrer la vidéo de secours (section 5) et la copier **hors ligne** sur 2 supports
-      (ordinateur de démo + clé USB).
+- [ ] Copier la vidéo de secours **hors ligne** sur 2 supports (ordinateur de démo + clé USB).
 
 | URL | Verdict noté la veille | % phishing |
 |-----|------------------------|-----------|
@@ -58,7 +70,7 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
 | 3 | | |
 | 4 | | |
 
-> ⚠️ Pourquoi `down -v` : l'init n'entraîne un champion **que s'il n'y en a aucun**. Un ancien
+> ⚠️ Autre raison du `down -v` : l'init n'entraîne un champion **que s'il n'y en a aucun**. Un ancien
 > volume MLflow peut encore contenir un champion à 13 features (avant la v2) : l'API le refuse
 > au démarrage (#48) et la pastille affiche « Modèle indisponible ».
 
@@ -66,11 +78,22 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
 
 - [ ] `docker compose up -d`, puis `docker compose ps` : tous les services `running`/`healthy`
       (`init` en `exited (0)`).
-- [ ] Vider les tables pour un historique propre, puis faire **5 à 10 analyses d'URLs
-      variées** pour que l'historique et Grafana ne soient pas vides :
+- [ ] Vider les tables pour un historique propre (même commande sous PowerShell et bash) :
       ```
-      docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "TRUNCATE predictions, feedback, drift RESTART IDENTITY"'
+      echo "TRUNCATE predictions, feedback RESTART IDENTITY; TRUNCATE drift RESTART IDENTITY;" | docker compose exec -T postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
       ```
+      psql exécute les deux ordres l'un après l'autre. La table `drift` n'est créée qu'au premier
+      calcul de dérive : juste après un `down -v`, le second ordre affiche
+      `relation "drift" does not exist`, sans conséquence (les deux autres tables sont bien vidées).
+- [ ] Remplir la base avec **au moins 30 prédictions** : en dessous de
+      `monitoring.min_current_rows` (30), Evidently ne calcule pas la dérive et Grafana reste vide.
+      Faire 5 à 10 analyses d'URLs variées dans le front, puis compléter avec des prédictions
+      simulées **sans** dérive :
+      ```
+      uv run python -m phishing_detection.monitoring.simulate --predictions 30
+      ```
+      Attendre une minute et vérifier dans Grafana que la dérive est calculée et **verte**
+      (à valider dès la répétition).
 - [ ] Ouvrir les onglets dans cet ordre :
   1. le front React : http://localhost:8080
   2. MLflow : http://localhost:5000, page du modèle `phishing-url-classifier`
@@ -114,8 +137,8 @@ uv run python -m phishing_detection.monitoring.drift
 ```
 
 - Le réentraînement automatique attend 24 h entre deux runs (`monitoring.retrain_cooldown_hours`) :
-  si on a déjà simulé une dérive dans la journée (répétition), il ne se relance pas. Un
-  `docker compose down -v` la veille remet le compteur à zéro.
+  si une dérive a déjà été simulée depuis le dernier `down -v` (répétition), il ne se relance pas.
+  D'où la remise à zéro après la répétition (section 2).
 - Ces prédictions simulées restent dans la base : relancer la démo demande de vider la table
   `predictions` (voir « 30 minutes avant »).
 
@@ -173,6 +196,10 @@ Indiquer ici le lien une fois la vidéo enregistrée : _à compléter_.
   noms, nombre et tag `feature_version` sont vérifiés)
 - Que fait-on des données personnelles dans les URLs ? (masquées avant l'enregistrement ;
   le modèle prédit toujours sur l'URL complète)
+- Quelle référence utilise Evidently ? (un échantillon de 5 000 URLs de **PhiUSIIL** (dataset
+  v0), alors que le champion est entraîné sur les 4 sources de la v1 : la référence n'est donc
+  pas exactement la distribution d'entraînement. À dire franchement ; piste : construire la
+  référence à partir du dataset v1)
 - Comment Evidently décide-t-il qu'une feature est en dérive ? (distance ou p-value selon la
   taille des données, seuil `drift_threshold` = 30 % des features pour l'ensemble)
 - Pourquoi le réentraînement automatique ne change-t-il pas le champion ? (mêmes données, même
