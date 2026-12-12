@@ -38,6 +38,8 @@ RELEASE_URL = (
     "dataset-v1.1.0/partitions.csv.gz"
 )
 DOWNLOAD_TIMEOUT = 300
+# Le serveur UCI peut être très lent (mesuré à 12 Ko/s le 11/12) : 60 s ne suffisent pas.
+UCI_DOWNLOAD_TIMEOUT = 900
 # Dataset du premier modèle (et du réentraînement automatique, TICKET-77). Depuis le
 # TICKET-94 : v1 (4 sources), avec le gradient boosting de config.yaml et les features v2.
 # Validation v1 : accuracy 0.870, F1 0.825, au-dessus des seuils (0.80 / 0.75).
@@ -93,7 +95,12 @@ def main() -> None:
         print("Dataset v0 (PhiUSIIL) déjà présent dans S3.")
     else:
         print("Dataset v0 (PhiUSIIL) absent de S3 : téléchargement et envoi.")
-        upload_dataset(s3_client=s3_client, config=data_config, progress=print)
+        upload_dataset(
+            s3_client=s3_client,
+            config=data_config,
+            timeout=UCI_DOWNLOAD_TIMEOUT,
+            progress=print,
+        )
 
     data_config_v1 = load_data_config(dataset_version="v1")
     if dataset_exists(s3_client, data_config_v1):

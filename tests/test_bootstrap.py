@@ -65,3 +65,17 @@ def test_download_release_rejects_wrong_file() -> None:
 def test_first_model_is_trained_on_the_enriched_dataset():
     """TICKET-94 : le premier champion (et le réentraînement auto) utilise v1, pas PhiUSIIL seul."""
     assert bootstrap.TRAINING_DATASET_VERSION == "v1"
+
+
+def test_uci_download_gets_a_long_timeout(monkeypatch):
+    """TICKET-81 : l'UCI peut être lent, l'init lui laisse 15 min et non 60 s."""
+    seen = {}
+    answers = iter([False, True])  # v0 absent, v1 présent
+    monkeypatch.setattr(bootstrap, "load_config", lambda: {})
+    monkeypatch.setattr(bootstrap, "load_data_config", lambda **_: None)
+    monkeypatch.setattr(bootstrap, "get_s3_client", lambda _: None)
+    monkeypatch.setattr(bootstrap, "dataset_exists", lambda *_: next(answers))
+    monkeypatch.setattr(bootstrap, "upload_dataset", lambda **kwargs: seen.update(kwargs))
+    monkeypatch.setattr(bootstrap, "champion_exists", lambda _: True)
+    bootstrap.main()
+    assert seen["timeout"] == bootstrap.UCI_DOWNLOAD_TIMEOUT >= 600
