@@ -3,9 +3,6 @@
 Fiche d'identité du modèle servi par l'API (alias MLflow `@champion` du modèle
 `phishing-url-classifier`). TICKET-80.
 
-> Les cases **À compléter** attendent le modèle final (TICKET-94) et le test sur des URLs
-> réelles (TICKET-79).
-
 ## 1. À quoi il sert
 
 - **Entrée** : une URL, en texte. Le modèle ne visite jamais le site (pas de requête HTTP,
@@ -21,7 +18,8 @@ Fiche d'identité du modèle servi par l'API (alias MLflow `@champion` du modèl
 **Dataset v1.1** (`processed/v1.1/partitions.csv.gz`, release GitHub `dataset-v1.1.0`) :
 373 817 URLs issues de 4 sources. PhiUSIIL, OWS et LegitPhish sont sous licence CC BY 4.0 ;
 ISCX-URL2016 (UNB) est redistribuable à condition de citer le dataset et son article. Détail et
-citations dans [dataset_licenses.md](dataset_licenses.md).
+citations dans [dataset_licenses.md](dataset_licenses.md). **Reste à faire** : vérifier auprès
+de l'UNB (source originale) la provenance du fichier ISCX que nous avons utilisé.
 
 | Source | URLs | Rôle |
 |---|---:|---|
@@ -60,27 +58,43 @@ au lieu de reconnaître le phishing (voir §5). Mélanger les sources réduit ce
 ## 4. Modèle et métriques
 
 **Modèle retenu** : `HistGradientBoostingClassifier` (scikit-learn), choisi parmi 4 familles et
-8 configurations (TICKET-56, [docs/ticket56](ticket56/)). Paramètres : `max_iter=100`,
-`learning_rate=0.1`, `max_leaf_nodes=31`, `random_state=42`.
+8 configurations (TICKET-56, [docs/ticket56](ticket56/)). Paramètres (`config.yaml`) :
+`max_iter=100`, `learning_rate=0.1`, `max_leaf_nodes=31`, `early_stopping=False`, `random_state=42`.
 
 **Seuils pour devenir `@champion`** (`config.yaml`) : accuracy ≥ 0,80 et F1 phishing ≥ 0,75.
 
-| Mesure (validation) | Baseline (régression logistique) | Modèle retenu, 13 features (TICKET-56) | Modèle retenu, 12 features v2 |
+Les deux modèles ci-dessous ont le même train et sont mesurés sur les mêmes données
+(essai local du 11/12, dataset v1.1, 12 features v2). Le modèle final est celui que l'init
+enregistre comme `@champion` (TICKET-94).
+
+| Mesure | Baseline (régression logistique), test | Modèle final, validation | Modèle final, **test** |
 |---|---:|---:|---:|
-| Accuracy | 0,767 | 0,892 | ≈ 0,87 (essai du 08/12) |
-| F1 phishing | 0,689 | 0,859 | ≈ 0,82 (essai du 08/12) |
-| ROC-AUC | 0,836 | 0,971 | **À compléter** |
-| Taux de faux positifs | 15,6 % | 6,7 % | **À compléter** |
-| Phishing non détectés | 35,0 % | 17,1 % | **À compléter** |
+| Accuracy | 0,744 | 0,870 | **0,876** |
+| F1 phishing | 0,633 | 0,825 | **0,845** |
+| Précision phishing | 0,840 | 0,886 | **0,925** |
+| ROC-AUC | 0,746 | 0,918 | **0,922** |
+| Taux de faux positifs | 7,4 % | 6,5 % | **4,9 %** |
+| Phishing non détectés | 49,2 % | 22,9 % | **22,2 %** |
 
-| Mesure finale | Valeur |
-|---|---:|
-| Accuracy sur le **test** (modèle v2 final) | **À compléter (TICKET-94)** |
-| F1 phishing sur le **test** | **À compléter (TICKET-94)** |
-| Résultat sur des URLs réelles et récentes | **À compléter (TICKET-79)** |
-
-Le passage de 13 à 12 features coûte environ 2 points, mais le modèle ne s'appuie plus sur un
+Avec 13 features (`is_https` comprise, TICKET-56), la validation donnait 0,892 d'accuracy et
+0,859 de F1. Le passage de 13 à 12 features coûte donc environ 2 points, mais le modèle ne s'appuie plus sur un
 signal trompeur (§5).
+
+**Sur des URLs réelles et récentes** (TICKET-79, [notebooks/03_urls_reelles.ipynb](../notebooks/03_urls_reelles.ipynb)) :
+3 804 URLs jamais vues, 1 902 phishing PhishTank (1er au 12 décembre 2026) et 1 902 URLs
+légitimes Common Crawl. Aucune URL visitée, pas de réentraînement.
+
+| Mesure | Test interne | URLs réelles |
+|---|---:|---:|
+| Accuracy | 0,876 | 0,612 |
+| F1 phishing | 0,845 | 0,700 |
+| Phishing non détectés | 22,2 % | 9,7 % |
+| Taux de faux positifs | 4,9 % | **67,9 %** |
+
+Le modèle repère bien les phishing récents, mais signale à tort 2 URLs légitimes sur 3.
+Une partie de l'écart vient de l'échantillon : les URLs légitimes viennent de 40 domaines
+seulement et sont des pages profondes, plus longues que les pages d'accueil du dataset
+(voir §5, biais 2). L'écart reste la principale limite du modèle.
 
 ## 5. Biais connus
 
@@ -105,13 +119,18 @@ signal trompeur (§5).
 - **Il ne connaît pas la réputation des domaines.** Il ne sait pas que `paypal.com` est le vrai
   site et `paypa1.com` une imitation, sauf par des indices dans le texte.
 - **Il ne suit pas les redirections ni les liens raccourcis** (`bit.ly/...`).
-- **Ce n'est pas une garantie.** Environ 1 URL sur 10 est mal classée en validation. La réponse
+- **Il fait beaucoup de fausses alertes hors de nos données** : 68 % sur des URLs légitimes réelles
+  (§4). Il faudrait l'entraîner sur plus de pages légitimes profondes.
+- **Ce n'est pas une garantie.** Environ 1 URL sur 8 est mal classée sur le test. La réponse
   « légitime » ne veut pas dire « sûre ».
 
 ## 7. Suivi en production
 
 - **Dérive** : Evidently compare les features des 1 000 dernières prédictions avec 5 000 URLs du
-  dataset. Si plus de 30 % des features dérivent, l'alerte Grafana se déclenche.
+  dataset. Si plus de 30 % des features dérivent, l'alerte Grafana se déclenche. **Limite** : cette
+  référence est encore tirée de PhiUSIIL (`data.raw_key`), alors que le champion est entraîné sur le
+  dataset v1.1. Elle devrait être tirée du train v1.1 pour mesurer la dérive par rapport aux données
+  vraiment apprises.
 - **Retours utilisateurs** : chaque prédiction peut être notée correcte ou non (`/feedback`).
 - **Compatibilité** : l'API refuse un modèle entraîné sur une autre version des features
   (tag MLflow `feature_version`, TICKET-54).
