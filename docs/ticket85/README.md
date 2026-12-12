@@ -1,8 +1,8 @@
 # TICKET-85 — Répétition générale et préparation au jury
 
-**Projet :** Phishing Detection — MLOps  
-**Répétition prévue :** lundi 14 décembre 2026  
-**Soutenance :** mardi 15 décembre 2026  
+**Projet :** Phishing Detection — MLOps
+**Répétition prévue :** lundi 14 décembre 2026
+**Soutenance :** mardi 15 décembre 2026
 **Participants :** les cinq membres de l'équipe.
 
 ## Objectif
