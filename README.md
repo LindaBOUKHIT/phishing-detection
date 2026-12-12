@@ -110,7 +110,7 @@ Les données ne sont pas versionnées dans git (`data/` est dans le `.gitignore`
 - 📊 **Monitoring** : tableau de bord Grafana et alerte de dérive
 - 🔁 **Réentraînement automatique** quand la dérive est détectée
 - 🌍 **Évaluation sur des URLs récentes et réelles**, en dehors du dataset
-- 📄 **Carte du modèle** : données, métriques, limites et biais connus
+- 📄 **[Carte du modèle](docs/model_card.md)** : données, métriques, limites et biais connus
 
 ---
 
