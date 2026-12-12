@@ -1,0 +1,23 @@
+{
+  "collection_date": "2026-12-12",
+  "phishing_source": "PhishTank",
+  "phishing_period": "2026-12-01 to 2026-12-12",
+  "legitimate_source": "CommonCrawl",
+  "legitimate_index": "CC-MAIN-2026-47",
+  "legitimate_label_quality": "presumed legitimate",
+  "total": 3804,
+  "phishing_count": 1902,
+  "legitimate_count": 1902,
+  "phishing_domains": 1189,
+  "legitimate_domains": 40,
+  "shared_domains": 0,
+  "exact_overlap": 0,
+  "sensitive_detections": 0,
+  "known_train_domains_urls": 846,
+  "unknown_train_domains_urls": 2958,
+  "seed": 42,
+  "phishing_sha256": "c6ca46f390a0b875e2482f8e5cce8c7a29b41478ed7c8871d501984496463ee7",
+  "legitimate_sha256": "be46f6a5af00dc10dfc1d428a52de1f3294e2d9fcf150a556df94af4baa9d21d",
+  "reference_sha256": "41683bbdac48fe7c131a42d73fdc7272c75c82cb51bc7566180945a8532b3eae",
+  "external_sha256": "069262901869b745d4496d3d3352e128ed25c6ddb993253e2843df9634672dc6"
+}
