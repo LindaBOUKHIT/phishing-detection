@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { Icon } from './Icon'
 
 // Les 3 URLs du script de démo (docs/demo.md) : légitime, phishing évident, piégeuse.
 const EXAMPLES = [
@@ -26,7 +27,8 @@ export function UrlForm({ url, onChange, onSubmit, loading, validationError }: P
       <label htmlFor="url-input" className="visually-hidden">
         URL à analyser
       </label>
-      <div className="url-row">
+      <div className={validationError ? 'url-row invalid' : 'url-row'}>
+        <Icon name="link" size={20} className="url-row-icon" />
         <input
           id="url-input"
           type="text"
@@ -43,6 +45,7 @@ export function UrlForm({ url, onChange, onSubmit, loading, validationError }: P
         <button type="submit" disabled={loading}>
           {loading && <span className="spinner" aria-hidden="true" />}
           {loading ? 'Analyse…' : 'Analyser'}
+          {!loading && <Icon name="arrowRight" size={18} />}
         </button>
       </div>
       {validationError && (
@@ -51,7 +54,7 @@ export function UrlForm({ url, onChange, onSubmit, loading, validationError }: P
         </p>
       )}
       <p className="examples">
-        Exemples :{' '}
+        <span className="examples-label">Essayer&nbsp;:</span>
         {EXAMPLES.map((example) => (
           <button
             key={example}

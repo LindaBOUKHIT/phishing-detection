@@ -1,0 +1,51 @@
+{
+  "model_run_id": "91574425fc56464895886865f4528b3e",
+  "model_uri": "models:/m-908a1023c4ff4ccd825717cc39ce8ef6",
+  "model_sha256": "30d6304873c733d726732721f65d978b5ca6f772d9c8f90fd8fc95578e78bd4b",
+  "external_sha256": "069262901869b745d4496d3d3352e128ed25c6ddb993253e2843df9634672dc6",
+  "feature_version": "v2",
+  "feature_names": [
+    "url_length",
+    "num_dots",
+    "num_subdomains",
+    "tld_length",
+    "tld_is_com",
+    "tld_is_two_letters",
+    "query_length",
+    "num_hyphens",
+    "num_digits",
+    "special_char_ratio",
+    "url_entropy",
+    "num_suspicious_words"
+  ],
+  "threshold": 0.5,
+  "validation_metrics": {
+    "accuracy": 0.869873050040847,
+    "f1": 0.8246885973340787,
+    "precision": 0.8862646440372485,
+    "recall": 0.7711130713188932
+  },
+  "external_metrics": {
+    "n": 3804,
+    "phishing_count": 1902,
+    "legitimate_count": 1902,
+    "accuracy": 0.61198738170347,
+    "f1": 0.6995114006514658,
+    "macro_f1": 0.576016827922172,
+    "precision": 0.5707641196013289,
+    "recall": 0.9032597266035752,
+    "specificity": 0.3207150368033649,
+    "balanced_accuracy": 0.61198738170347,
+    "roc_auc": 0.6439961366694641,
+    "fpr": 0.6792849631966351,
+    "fnr": 0.09674027339642481,
+    "TP": 1718,
+    "TN": 610,
+    "FP": 1292,
+    "FN": 184
+  },
+  "feature_extraction_seconds": 0.13921809999737889,
+  "prediction_seconds": 0.052452600037213415,
+  "retrained": false,
+  "error_selection": "highest_wrong_confidence_per_type"
+}

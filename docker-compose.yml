@@ -130,11 +130,17 @@ services:
         condition: service_healthy
       init:
         condition: service_completed_successfully  # le dataset de référence est dans S3
+      mlflow:
+        condition: service_healthy  # réentraînement automatique (TICKET-77)
     env_file: .env                 # identifiants S3 / PostgreSQL
     environment:
       POSTGRES_HOST: postgres      # nom du service, port interne du conteneur
       POSTGRES_PORT: "5432"
       S3_ENDPOINT_URL: http://rustfs:9000  # localhost dans .env ne marche pas dans un conteneur
+      MLFLOW_TRACKING_URI: http://mlflow:5000    # réentraînement : enregistrer le nouveau modèle
+      MLFLOW_S3_ENDPOINT_URL: http://rustfs:9000
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+      GIT_PYTHON_REFRESH: quiet
     volumes:
       - ./data:/app/data           # cache de la référence (évite de relire S3 à chaque fois)
       - ./reports:/app/reports     # rapport HTML d'Evidently, consultable depuis l'hôte

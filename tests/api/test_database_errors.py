@@ -4,7 +4,9 @@ from unittest.mock import patch
 
 from sqlalchemy.exc import OperationalError
 
+from phishing_detection.features import FEATURE_VERSION
 from phishing_detection.inference.main import app
+from phishing_detection.inference.model import PHISHING_THRESHOLD
 
 
 def database_error():
@@ -109,6 +111,8 @@ def test_health_database_unavailable(client):
     assert response.json() == {
         "status": "ok",
         "model_version": "3",
+        "feature_version": FEATURE_VERSION,
+        "phishing_threshold": PHISHING_THRESHOLD,
     }
 
 

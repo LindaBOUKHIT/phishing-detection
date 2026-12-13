@@ -4,11 +4,19 @@ import pytest
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
-from phishing_detection.config import load_config
+from phishing_detection.config import load_config as _project_config
 from phishing_detection.data import DatasetValidationError
 from phishing_detection.features import FEATURE_NAMES, compute_features
 from phishing_detection.inference.explain import REFERENCE_ATTRIBUTE
 from phishing_detection.training.train import train
+
+
+def load_config() -> dict:
+    """Config du projet avec la régression logistique : ces petits jeux (40 URLs) sont trop
+    courts pour les feuilles du gradient boosting, testé à part (test_train.py)."""
+    config = _project_config()
+    config["model"] = {"name": "logistic_regression", "params": {}}
+    return config
 
 
 def test_train_uses_url_features_and_preserves_c4_class_labels() -> None:

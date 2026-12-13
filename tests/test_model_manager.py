@@ -250,3 +250,48 @@ def test_old_model_available_during_reload(manager, mock_mlflow):
         assert refresh_future.result(timeout=5) is True
 
     assert manager.get_model() == (new_model, "2")
+
+def test_incompatible_new_champion_keeps_model(manager, monkeypatch):
+    """Un nouveau @champion entraîné sur d'autres features n'est jamais servi (TICKET-54)."""
+    import pandas as pd
+    from sklearn.linear_model import LogisticRegression
+
+    from phishing_detection.features import FEATURE_NAMES
+    from phishing_detection.inference import model as model_module
+
+    columns = FEATURE_NAMES[:-1]  # une feature en moins : ancienne version
+    x = pd.DataFrame([[i % 2] * len(columns) for i in range(4)], columns=columns)
+    incompatible = LogisticRegression().fit(x, [0, 1, 0, 1])
+    monkeypatch.setattr(model_manager, "get_champion_version", MagicMock(return_value="2"))
+    monkeypatch.setattr(model_manager, "load_model_version", model_module.load_model_version)
+    monkeypatch.setattr(
+        model_module.mlflow.sklearn, "load_model", MagicMock(return_value=incompatible)
+    )
+    old_model = MagicMock()
+    manager.set_model(old_model, "1")
+
+    assert manager.refresh() is False
+    assert manager.get_model() == (old_model, "1")
+
+
+def test_new_champion_with_other_feature_version_keeps_model(manager, monkeypatch):
+    """Mêmes colonnes mais tag feature_version différent : le rechargement est refusé."""
+    import pandas as pd
+    from sklearn.linear_model import LogisticRegression
+
+    from phishing_detection.features import FEATURE_NAMES
+    from phishing_detection.inference import model as model_module
+
+    x = pd.DataFrame([[i % 2] * len(FEATURE_NAMES) for i in range(4)], columns=FEATURE_NAMES)
+    same_columns = LogisticRegression().fit(x, [0, 1, 0, 1])
+    monkeypatch.setattr(model_manager, "get_champion_version", MagicMock(return_value="2"))
+    monkeypatch.setattr(model_manager, "load_model_version", model_module.load_model_version)
+    monkeypatch.setattr(
+        model_module.mlflow.sklearn, "load_model", MagicMock(return_value=same_columns)
+    )
+    monkeypatch.setattr(model_module, "get_model_feature_version", MagicMock(return_value="v0"))
+    old_model = MagicMock()
+    manager.set_model(old_model, "1")
+
+    assert manager.refresh() is False
+    assert manager.get_model() == (old_model, "1")

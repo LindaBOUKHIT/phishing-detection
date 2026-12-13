@@ -44,6 +44,27 @@ def test_prediction_row_content(client):
     assert row["created_at"] is not None
 
 
+def test_personal_data_is_masked_before_storage(client, fake_model):
+    """TICKET-92 : la base et la réponse ne contiennent pas l'e-mail, le modèle l'a vu."""
+    url = "https://site.com/login?email=jean@mail.com&next=/home"
+
+    data = predict(client, url)
+
+    with app.state.engine.connect() as connection:
+        row = connection.execute(select(predictions_table)).mappings().one()
+
+    assert row["url"] == "https://site.com/login?email=***&next=/home"
+    assert data["url"] == row["url"]
+    assert "jean" not in str(row["url"]) and "jean" not in str(data)
+    # la prédiction et les features sont calculées sur l'URL complète
+    features = fake_model.predict_proba.call_args.args[0]
+    assert features.iloc[0]["url_length"] == len(url)
+    assert row["features"]["url_length"] == len(url)
+
+    history = client.get("/history").json()
+    assert history[0]["url"] == row["url"]
+
+
 def test_predict_still_answers_without_database(client):
     app.state.engine = None
 

@@ -16,7 +16,7 @@ from phishing_detection.config import load_config
 from phishing_detection.data import get_s3_client, load_data_config
 from phishing_detection.data.loader import get_dataset_hash, load_dataset
 from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
-from phishing_detection.training.train import evaluate, fit_with_test_set
+from phishing_detection.training.train import SKOPS_TRUSTED_TYPES, evaluate, fit_with_test_set
 
 
 def should_promote(
@@ -105,7 +105,11 @@ def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, 
         # Copie de la config utilisée, visible dans les artefacts du run.
         mlflow.log_dict(config, "config.yaml")
         logged_model = mlflow.sklearn.log_model(
-            model, name="model", input_example=example, pyfunc_predict_fn="predict_proba"
+            model,
+            name="model",
+            input_example=example,
+            pyfunc_predict_fn="predict_proba",
+            skops_trusted_types=SKOPS_TRUSTED_TYPES,
         )
         version = mlflow.register_model(logged_model.model_uri, name)
         selected_alias = alias if promoted else challenger_alias

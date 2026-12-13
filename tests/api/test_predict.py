@@ -6,7 +6,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from phishing_detection.features import FEATURE_VERSION
 from phishing_detection.inference.main import app
+from phishing_detection.inference.model import PHISHING_THRESHOLD
 
 # ==========================================
 # TEST 1 : HEALTH
@@ -21,6 +23,8 @@ def test_health(client):
     assert response.json() == {
         "status": "ok",
         "model_version": "3",
+        "feature_version": FEATURE_VERSION,
+        "phishing_threshold": PHISHING_THRESHOLD,
     }
 
 

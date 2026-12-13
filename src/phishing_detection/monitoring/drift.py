@@ -99,7 +99,15 @@ def load_current(engine: Engine, window: int) -> pd.DataFrame:
         rows = connection.execute(query).scalars().all()
     # JSONB arrive en dict avec PostgreSQL, en texte avec d'autres bases.
     records = [json.loads(row) if isinstance(row, str) else row for row in rows]
-    return pd.DataFrame(records, columns=FEATURE_NAMES).astype(float)
+    # Les prédictions faites avec une ancienne version de features.py n'ont pas toutes les
+    # colonnes actuelles : les garder créerait des NaN et une fausse dérive.
+    complete = [record for record in records if all(name in record for name in FEATURE_NAMES)]
+    if len(complete) < len(records):
+        logger.info(
+            "%d prédiction(s) ignorée(s) : features d'une ancienne version",
+            len(records) - len(complete),
+        )
+    return pd.DataFrame(complete, columns=FEATURE_NAMES).astype(float)
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +238,21 @@ def run(config_path: str | Path | None = None, engine: Engine | None = None) -> 
         "ALERTE" if result.is_drifted else "ok",
         report,
     )
+    _maybe_retrain(config, result)
     return result
+
+
+def _maybe_retrain(config: dict[str, Any], result: DriftResult) -> None:
+    """Dérive -> réentraînement automatique (TICKET-77). Un échec n'arrête pas le monitoring."""
+    if not (result.is_drifted and config["monitoring"].get("auto_retrain", False)):
+        return
+    try:
+        from phishing_detection.monitoring.retrain import maybe_retrain  # import tardif : MLflow
+
+        outcome = maybe_retrain(config, result.is_drifted)
+        logger.info("Réentraînement automatique : %s", outcome.reason)
+    except Exception:
+        logger.exception("Échec du réentraînement automatique, nouvel essai au prochain calcul")
 
 
 def run_forever(

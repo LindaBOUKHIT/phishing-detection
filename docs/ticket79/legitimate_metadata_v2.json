@@ -1,0 +1,432 @@
+{
+  "source": "CommonCrawl",
+  "index": "CC-MAIN-2026-47",
+  "target_count": 1902,
+  "final_count": 1902,
+  "seed": 42,
+  "unique_domains": 40,
+  "max_per_domain": 50,
+  "https_pct": 98.63301787592007,
+  "path_pct": 98.0546792849632,
+  "query_pct": 18.138801261829656,
+  "rejected": {
+    "sensitive": 198,
+    "unexpected_host": 518,
+    "duplicate": 17
+  },
+  "collection_report": [
+    {
+      "host": "www.princeton.edu",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.fnac.com",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.nih.gov",
+      "pages": 2,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.cern.ch",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.insee.fr",
+      "pages": 4,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.stanford.edu",
+      "pages": 2,
+      "accepted": 32,
+      "status": "ok"
+    },
+    {
+      "host": "www.w3.org",
+      "pages": 10,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.usgs.gov",
+      "pages": 13,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.ethz.ch",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.un.org",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.oecd.org",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.fao.org",
+      "pages": 3,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.cnrs.fr",
+      "pages": 4,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.yale.edu",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.ikea.com",
+      "pages": 14,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.gnu.org",
+      "pages": 1,
+      "accepted": 21,
+      "status": "ok"
+    },
+    {
+      "host": "www.cdc.gov",
+      "pages": 9,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.apache.org",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.royalmail.com",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.khanacademy.org",
+      "pages": 4,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.epfl.ch",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 504
+    },
+    {
+      "host": "www.renault.fr",
+      "pages": 3,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.worldbank.org",
+      "pages": 5,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.berkeley.edu",
+      "pages": 1,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.ox.ac.uk",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.ubuntu.com",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 502
+    },
+    {
+      "host": "www.credit-agricole.fr",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.microsoft.com",
+      "pages": 14,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.mit.edu",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 400
+    },
+    {
+      "host": "www.louvre.fr",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.ucl.ac.uk",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.cam.ac.uk",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.britannica.com",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.lcl.fr",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.sqlite.org",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.esa.int",
+      "pages": 6,
+      "accepted": 30,
+      "status": "ok"
+    },
+    {
+      "host": "www.imf.org",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.postgresql.org",
+      "pages": 6,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.apple.com",
+      "pages": 41,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.ed.ac.uk",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.harvard.edu",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.airfrance.fr",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 504
+    },
+    {
+      "host": "www.intel.com",
+      "pages": 16,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.gov.uk",
+      "pages": 42,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.metmuseum.org",
+      "pages": 21,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.unesco.org",
+      "pages": 1,
+      "accepted": 22,
+      "status": "ok"
+    },
+    {
+      "host": "www.si.edu",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 504
+    },
+    {
+      "host": "www.rust-lang.org",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 502
+    },
+    {
+      "host": "www.sncf.com",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.canada.ca",
+      "pages": 14,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.inria.fr",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.ilo.org",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.pasteur.fr",
+      "pages": 4,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.python.org",
+      "pages": 1,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.lufthansa.com",
+      "pages": 1,
+      "accepted": 0,
+      "status": "ok"
+    },
+    {
+      "host": "www.r-project.org",
+      "pages": 16,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.unicef.org",
+      "pages": 5,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.noaa.gov",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 504
+    },
+    {
+      "host": "www.toyota.com",
+      "accepted": 0,
+      "status": "HTTPError",
+      "http_status": 400
+    },
+    {
+      "host": "www.bnf.fr",
+      "pages": 2,
+      "accepted": 50,
+      "status": "ok"
+    },
+    {
+      "host": "www.nasa.gov",
+      "pages": 8,
+      "accepted": 50,
+      "status": "ok"
+    }
+  ],
+  "raw_hashes": {
+    "CC-MAIN-2026-47_www.insee.fr_1.jsonl": "ffa7023a43b9c755d0dd4febbb3cf1774ddad1ce6f952738687642a0d51fa413",
+    "CC-MAIN-2026-47_www.stanford.edu_1.jsonl": "5b3701559c03d76b909d312e9af045dc442a047519745dff8c9be8448d588654",
+    "CC-MAIN-2026-47_www.stanford.edu_0.jsonl": "b3b04be83daabd4d9fdf37f018124acc02eca7c994aba2fd587850d06fd3e69f",
+    "CC-MAIN-2026-47_www.w3.org_4.jsonl": "a17bba2c84e2be7880b41bc49616627386551848b97ae03fbb6e20b8a0ad4595",
+    "CC-MAIN-2026-47_www.usgs.gov_1.jsonl": "228cb614b54c06cbc589a31cd708adfb9890a54eff5f5338b2bb46090b178cd2",
+    "CC-MAIN-2026-47_www.un.org_0.jsonl": "9da74dc20138e48e95e0dd6476558cbd70927ad44ff1cedf022e17a03196e0b1",
+    "CC-MAIN-2026-47_www.fao.org_1.jsonl": "c9d52f15b9dea5b92b250c104d9a496e41701caa47b58754c76dca5e74796c04",
+    "CC-MAIN-2026-47_www.cnrs.fr_1.jsonl": "5e9e25f80109d33c8e40583b6f4459b3a9b0bc87a981b97a7462c0bce0d73d8f",
+    "CC-MAIN-2026-47_www.yale.edu_0.jsonl": "a8ada97f84c4e12c17c3ea4e60df53f196af9b86975a6d61318c50bca6663c05",
+    "CC-MAIN-2026-47_www.yale.edu_1.jsonl": "96eadd5920e1f9247ca31235506b66bdbecc1d07220759a5c10e1e25c8569bb6",
+    "CC-MAIN-2026-47_www.ikea.com_11.jsonl": "b714ce7976dbc8b259299e69a5227c23a3b95b11360fd2f78b3cd6cf4f38a7c0",
+    "CC-MAIN-2026-47_www.gnu.org_0.jsonl": "2bd7c6768e8548b4bd61540972ea2ffe6374a6a214e0ad575c9cd8d4d513aacd",
+    "CC-MAIN-2026-47_www.cdc.gov_8.jsonl": "2771c109e8c7dbfe186a5572b0de1a161ee340025abfa9a2e5e16660504cd8b2",
+    "CC-MAIN-2026-47_www.cdc.gov_4.jsonl": "11c11ef8f08fbfdcefa36756a19138c287ddbf2aeddd950e2e2703bedcf7118d",
+    "CC-MAIN-2026-47_www.apache.org_0.jsonl": "bdcf0fa78709bd0cc2390b101ed6ea4c8a19bf6718a3e969f44cbab0608db420",
+    "CC-MAIN-2026-47_www.royalmail.com_0.jsonl": "cfae8ddb2f9077c12ffbcd50e29090dd2b8a8240bd0a88b3527bd94dea597906",
+    "CC-MAIN-2026-47_www.khanacademy.org_1.jsonl": "2b719b2691749a5d80187d40f4eb2ee9ad3244706f7e662fe4b9c39c47193a72",
+    "CC-MAIN-2026-47_www.renault.fr_0.jsonl": "0663a744f6739ae7363e33e0787e18ee382b6ae89d4e9ef224783923495f746b",
+    "CC-MAIN-2026-47_www.worldbank.org_2.jsonl": "d84dae76473cebc2dd8accc5497093a2b19f09c5f09d298d0b23afe670099d7a",
+    "CC-MAIN-2026-47_www.berkeley.edu_0.jsonl": "e87b5003fc51fec1448cb39fd7265a64f9de9fd942b16618f9794c37caf98a44",
+    "CC-MAIN-2026-47_www.credit-agricole.fr_1.jsonl": "1e47d9843536f54f9fc1dfac514f6394e34c0b8bfefb6307d32b8bab4624848d",
+    "CC-MAIN-2026-47_www.microsoft.com_8.jsonl": "b19377b6935e84e70f276b962e95771ee19d4006c0c5e3f38d8b987bd01bd132",
+    "CC-MAIN-2026-47_www.louvre.fr_0.jsonl": "f160ed327ac92dbc901c4318e9dd8ea9b1d429599bfb870454db74f93d5b24e3",
+    "CC-MAIN-2026-47_www.cam.ac.uk_1.jsonl": "614012b9794346b7252259738bc920881ef67e8be8e0761de4b8bfae688dfa6b",
+    "CC-MAIN-2026-47_www.lcl.fr_1.jsonl": "cdc73e5445b8f31160a704b04d614782712e663f9cd46d9dfbfabfe69d442110",
+    "CC-MAIN-2026-47_www.sqlite.org_0.jsonl": "51092e235eec0718a3d0c09db9c640808636ae42454c39690583c33e0688b312",
+    "CC-MAIN-2026-47_www.esa.int_2.jsonl": "05cf4a04dcd61be1cba95bae938de344324f9519dfbb839e9aa2e6f40388f375",
+    "CC-MAIN-2026-47_www.esa.int_4.jsonl": "504c8018f72575d7bd910ec8ef3f78cdffd96e21c6d7c9cc89e5d69445f01724",
+    "CC-MAIN-2026-47_www.imf.org_1.jsonl": "4b60a26ca5a3a214632ca8a73a12c588f5365abbdb240f7a80955e676ac1acef",
+    "CC-MAIN-2026-47_www.postgresql.org_4.jsonl": "ec0cb5c4af473b30275c5ddd623adec6d414e0ca69cf03de222820d7cbf9ffcb",
+    "CC-MAIN-2026-47_www.apple.com_14.jsonl": "8455057876af7f1c15ae6d66a94e3840f0376f6a4f48ea708c0c5d2c38966cca",
+    "CC-MAIN-2026-47_www.ed.ac.uk_0.jsonl": "b9986eef863585366a9334eed478546a384e6519b251f7cdca455c132fa42feb",
+    "CC-MAIN-2026-47_www.harvard.edu_0.jsonl": "cab84fd12c3b4e60ebd3b24bb05b3a0745b073b6abf0820d4db4f16ba2f02a28",
+    "CC-MAIN-2026-47_www.intel.com_13.jsonl": "ac057db05243870d5a73f1067ac02b69c4c7d6e892dbcbbe1753cebb572888be",
+    "CC-MAIN-2026-47_www.gov.uk_41.jsonl": "550166916e939a37edb05d6b385c0f8c374d2b5e0e4241fe8155e11a70a44a05",
+    "CC-MAIN-2026-47_www.metmuseum.org_14.jsonl": "9fda8fc2788fe895a2f7fa62a5784e46508d94370bb58dddea7324071d31dede",
+    "CC-MAIN-2026-47_www.unesco.org_0.jsonl": "2d8cee082077d47143883aa03c4a89ca787d58cedb491ecf4f0d2bca29043f4d",
+    "CC-MAIN-2026-47_www.canada.ca_12.jsonl": "2a48a10541079dfad45a3c5d5644fe0127716c7dc4dcb89b86239388ddc18b2b",
+    "CC-MAIN-2026-47_www.pasteur.fr_0.jsonl": "7f775446678f303e389746b4550ab40d685c4b4b57411fe07d74c3d7b0581146",
+    "CC-MAIN-2026-47_www.python.org_0.jsonl": "64713d4ae84dc52f66e76aa31f92384098c692ac894d6348feac6599b39b27b4",
+    "CC-MAIN-2026-47_www.r-project.org_15.jsonl": "ebe8406751ec87bf4f97c4e21b7421edbd683c2332195e80a518dadfece89387",
+    "CC-MAIN-2026-47_www.unicef.org_1.jsonl": "24b429189d106c4e7cc9934032fb396b23fbc6a79f7f8113c5fbfc6065fb7f34",
+    "CC-MAIN-2026-47_www.bnf.fr_0.jsonl": "cbdbdeaf927173ba79bce95525a0a98c072a658874fca581b5af312ed3d79e23",
+    "CC-MAIN-2026-47_www.nasa.gov_5.jsonl": "441f02f4e75ad5a49ac95b2fd8e5088e58282345ec7241facbd467efba5b3ebb"
+  },
+  "sha256": "be46f6a5af00dc10dfc1d428a52de1f3294e2d9fcf150a556df94af4baa9d21d"
+}

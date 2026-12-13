@@ -20,8 +20,14 @@ cleaning:
   max_url_length: null
 
 model:
-  name: logistic_regression      # remplacé au sprint 2 par le modèle retenu
-  params: {}
+  # Retenu par la comparaison des notebooks (TICKET-56, notebooks/02_modeles.ipynb).
+  # Valeurs possibles : logistic_regression, hist_gradient_boosting.
+  name: hist_gradient_boosting
+  params:
+    max_iter: 100
+    learning_rate: 0.1
+    max_leaf_nodes: 31
+    early_stopping: false
 
 threshold:
   min_accuracy: 0.80
@@ -45,6 +51,8 @@ monitoring:
   reference_path: data/reference_features.parquet  # cache de la référence (non versionné)
   report_path: reports/drift_report.html           # rapport Evidently (non versionné)
   interval_seconds: 60           # fréquence du calcul de dérive (service drift du compose)
+  auto_retrain: true             # dérive détectée -> réentraînement automatique (TICKET-77)
+  retrain_cooldown_hours: 24     # pause minimale entre deux réentraînements automatiques
 
 # C1 v1: opt-in, sans modifier la source PhiUSIIL brute.
 datasets:

@@ -302,6 +302,14 @@ Réponse `200` :
 - Chaque appel est enregistré dans la table `predictions` (C6, TICKET-47) : `prediction_id` est
   son `id`. Il vaut `null` seulement si la base est indisponible (la prédiction n'est alors pas
   enregistrée, et le front masque le bouton de retour).
+- **RGPD (TICKET-92)** : le modèle prédit sur l'URL complète, mais l'`url` enregistrée et renvoyée
+  (`/predict`, `/history`) est masquée par `mask_url` (`data/privacy.py`) : e-mails, mots de passe,
+  jetons, clés, téléphones et paramètres personnels deviennent `***`
+  (`?email=jean@mail.com` → `?email=***`), ainsi que les paramètres d'identité (`name`,
+  `customer_id`…) et les jetons dans le chemin (`/reset/<jeton>` → `/reset/***`). Si une donnée
+  reste détectable (ex. encodée en `%40`), seuls le schéma et l'hôte sont gardés
+  (`https://site.com/***`), et si l'hôte lui-même est suspect, l'URL devient `***`. Les features stockées sont
+  celles de l'URL complète.
 
 ### `GET /history?limit=20` (TICKET-74)
 Les dernières prédictions, **de la plus récente à la plus ancienne**, au même format que
@@ -349,7 +357,7 @@ Réponse `201` (une ligne ajoutée dans la table `feedback`) :
 ```sql
 CREATE TABLE predictions (
     id             SERIAL PRIMARY KEY,
-    url            TEXT        NOT NULL,
+    url            TEXT        NOT NULL,   -- URL masquée (TICKET-92), jamais l'URL brute
     features       JSONB       NOT NULL,   -- sortie de compute_features (C2)
     label          TEXT        NOT NULL,   -- 'phishing' ou 'legitimate'
     proba_phishing REAL        NOT NULL,

@@ -1,0 +1,26 @@
+{
+  "run_id": "91574425fc56464895886865f4528b3e",
+  "model_uri": "models:/m-908a1023c4ff4ccd825717cc39ce8ef6",
+  "feature_version": "v2",
+  "feature_names": [
+    "url_length",
+    "num_dots",
+    "num_subdomains",
+    "tld_length",
+    "tld_is_com",
+    "tld_is_two_letters",
+    "query_length",
+    "num_hyphens",
+    "num_digits",
+    "special_char_ratio",
+    "url_entropy",
+    "num_suspicious_words"
+  ],
+  "dataset_sha256": "41683bbdac48fe7c131a42d73fdc7272c75c82cb51bc7566180945a8532b3eae",
+  "validation_metrics": {
+    "accuracy": 0.869873050040847,
+    "f1": 0.8246885973340787,
+    "precision": 0.8862646440372485,
+    "recall": 0.7711130713188932
+  }
+}
