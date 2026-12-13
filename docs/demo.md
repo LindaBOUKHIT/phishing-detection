@@ -39,14 +39,20 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
 ### La veille
 
 - [ ] Code gelé : `main` à jour, tag `v1.0` (TICKET-86).
-- [ ] **Répétition générale d'abord** (TICKET-85), sur la machine de démo, en déroulant toute la
+- [ ] **Environnement de démo dédié** : répétition et soutenance se font dans un clone à part,
+      jamais dans l'environnement de travail (les `down -v` ci-dessous effacent tout) :
+      `git clone https://github.com/LindaBOUKHIT/phishing-detection.git phishing-demo`, puis
+      `cd phishing-demo`, `cp .env.example .env` et `git checkout v1.0`. Docker Compose nomme les
+      volumes d'après le dossier : ceux de `phishing-demo` sont séparés de ceux du dépôt de travail.
+      Arrêter l'environnement de travail avant (`docker compose down`, **sans** `-v`) : mêmes ports.
+- [ ] **Répétition générale d'abord** (TICKET-85), dans `phishing-demo`, en déroulant toute la
       section 3, simulation de dérive comprise. Y mesurer deux durées et les noter ici :
       - de la commande de dérive au passage de l'alerte à **Firing** : ____ min ;
       - de **Firing** à l'apparition du run `trigger = drift` dans MLflow (le réentraînement
         tourne dans le service `drift` et retarde aussi le calcul suivant) : ____ min.
       - **Enregistrer la vidéo de secours pendant cette répétition** (section 5) : elle contient
         la simulation de dérive, qu'on ne relance plus après la remise à zéro.
-- [ ] **Après la répétition**, remettre à zéro : `docker compose down -v`, puis
+- [ ] **Après la répétition**, remettre à zéro, dans `phishing-demo` uniquement : `docker compose down -v`, puis
       `docker compose up -d`. Indispensable : la répétition a lancé un réentraînement, et la pause
       de 24 h (`monitoring.retrain_cooldown_hours`) empêcherait celui de la soutenance. `down -v`
       efface aussi l'historique MLflow (dans PostgreSQL), donc cette pause.
@@ -85,15 +91,21 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
       psql exécute les deux ordres l'un après l'autre. La table `drift` n'est créée qu'au premier
       calcul de dérive : juste après un `down -v`, le second ordre affiche
       `relation "drift" does not exist`, sans conséquence (les deux autres tables sont bien vidées).
-- [ ] Remplir la base avec **au moins 30 prédictions** : en dessous de
+- [ ] Remplir la base avec un trafic **représentatif de la référence** : en dessous de
       `monitoring.min_current_rows` (30), Evidently ne calcule pas la dérive et Grafana reste vide.
-      Faire 5 à 10 analyses d'URLs variées dans le front, puis compléter avec des prédictions
-      simulées **sans** dérive :
+      Envoyer à l'API 200 URLs tirées du dataset qui sert de référence à Evidently (PhiUSIIL) :
       ```
-      uv run python -m phishing_detection.monitoring.simulate --predictions 30
+      uv run python -m phishing_detection.monitoring.simulate --from-dataset 200
       ```
-      Attendre une minute et vérifier dans Grafana que la dérive est calculée et **verte**
-      (à valider dès la répétition).
+      (`--api-url http://localhost:8001` si `API_PORT` a été changé dans `.env`.)
+      ⚠️ **Ne pas utiliser `--predictions 30` sans `--drift`** : ces URLs sont trop uniformes
+      (6 domaines en `https://www.`) et donnent plus de 90 % de features en dérive face à la
+      référence. Cela déclencherait le réentraînement, donc la pause de 24 h, avant la soutenance.
+      200 URLs, et non 30 : les quelques analyses faites à la main dans le front (forcément
+      atypiques) restent minoritaires dans la fenêtre des 1 000 dernières prédictions.
+      Attendre une minute et vérifier dans Grafana que la dérive est calculée et **verte**.
+      **À valider dès la répétition** : si elle n'est pas verte, ne pas continuer, faire
+      `down -v` et prévenir l'équipe.
 - [ ] Ouvrir les onglets dans cet ordre :
   1. le front React : http://localhost:8080
   2. MLflow : http://localhost:5000, page du modèle `phishing-url-classifier`
@@ -129,12 +141,9 @@ uv run python -m phishing_detection.monitoring.simulate --predictions 300 --drif
 ```
 
 Le service `drift` recalcule toutes les 60 s (`monitoring.interval_seconds`), puis Grafana
-évalue l'alerte chaque minute : compter **jusqu'à 2 minutes**. Pour aller plus vite, lancer
-un calcul immédiat :
-
-```
-uv run python -m phishing_detection.monitoring.drift
-```
+évalue l'alerte chaque minute : compter **jusqu'à 2 minutes**, et meubler avec l'explication de
+la dérive. Ne pas lancer de calcul manuel (`python -m phishing_detection.monitoring.drift`) : il
+tournerait en même temps que le service `drift` et pourrait lancer un second réentraînement.
 
 - Le réentraînement automatique attend 24 h entre deux runs (`monitoring.retrain_cooldown_hours`) :
   si une dérive a déjà été simulée depuis le dernier `down -v` (répétition), il ne se relance pas.
