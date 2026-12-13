@@ -52,7 +52,7 @@ monitoring:
   report_path: reports/drift_report.html           # rapport Evidently (non versionné)
   interval_seconds: 60           # fréquence du calcul de dérive (service drift du compose)
   auto_retrain: true             # dérive détectée -> réentraînement automatique (TICKET-77)
-  retrain_cooldown_hours: 24     # pause minimale entre deux réentraînements automatiques
+  retrain_cooldown_hours: 1      # pause minimale entre deux réentraînements automatiques (1 h : démo répétable)
 
 # C1 v1: opt-in, sans modifier la source PhiUSIIL brute.
 datasets:

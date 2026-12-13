@@ -60,7 +60,7 @@ flowchart TD
     J <-->|features / scores de dérive| K
     J --> L["Grafana : dashboard et alerte"]
     K -->|rapport HTML| R["reports/drift_report.html"]
-    K -. dérive ≥ 30 %, cooldown 24 h .-> E
+    K -. dérive ≥ 30 %, pause 1 h .-> E
 ```
 
 </details>
@@ -193,7 +193,7 @@ son alignement sur la partition train du dataset enrichi est une amélioration �
 - Grafana lit PostgreSQL et affiche le volume, la part de prédictions phishing et la dérive ;
   l'alerte est visible dans Grafana lorsque la part de features en dérive atteint 30 %.
 - En cas de dérive, le service lance `register()` sur v1 si le réentraînement est activé et
-  qu'au moins 24 h se sont écoulées depuis le dernier réentraînement déclenché par la dérive.
+  qu'au moins 1 h s'est écoulée (`retrain_cooldown_hours`) depuis le dernier réentraînement déclenché par la dérive.
   Le candidat est évalué selon les mêmes critères que le champion. Le modèle en production
   ne change que si une nouvelle version est promue.
 - Une dérive n'est pas une mesure de la précision en production : les retours utilisateurs
