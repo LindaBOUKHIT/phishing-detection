@@ -82,7 +82,10 @@ signal trompeur (§5).
 
 **Sur des URLs réelles et récentes** (TICKET-79, [notebooks/03_urls_reelles.ipynb](../notebooks/03_urls_reelles.ipynb)) :
 3 804 URLs jamais vues, 1 902 phishing PhishTank (1er au 12 décembre 2026) et 1 902 URLs
-légitimes Common Crawl. Aucune URL visitée, pas de réentraînement.
+**présumées** légitimes issues de Common Crawl (labels non vérifiés un par un). Aucune URL visitée,
+pas de réentraînement. L'évaluation utilise une reproduction locale du modèle HGB v2 (même
+configuration et mêmes métriques de validation que le champion, 0,870 / 0,825), sans vérification
+formelle de son identité avec le champion enregistré dans MLflow.
 
 | Mesure | Test interne | URLs réelles |
 |---|---:|---:|
