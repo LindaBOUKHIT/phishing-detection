@@ -38,3 +38,19 @@ def test_send_to_api_posts_each_url_to_predict():
     assert sent == 2
     assert [path for path, _ in received] == ["/predict", "/predict"]
     assert b'"url":"https://a.com"' in received[0][1].replace(b" ", b"")
+
+
+def test_default_api_url_reads_api_port_from_env_file(tmp_path, monkeypatch):
+    env_file = tmp_path / ".env"
+    env_file.write_text("API_PORT=8001\n", encoding="utf-8")
+    monkeypatch.setenv("PHISHING_ENV_FILE", str(env_file))
+    monkeypatch.delenv("API_PORT", raising=False)
+    monkeypatch.delenv("API_URL", raising=False)
+
+    assert simulate.default_api_url() == "http://localhost:8001"
+
+
+def test_default_api_url_prefers_api_url(monkeypatch):
+    monkeypatch.setenv("API_URL", "http://api:8000")
+
+    assert simulate.default_api_url() == "http://api:8000"

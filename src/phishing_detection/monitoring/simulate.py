@@ -81,6 +81,14 @@ def dataset_urls(count: int, seed: int = 0) -> list[str]:
     return urls.sample(n=min(count, len(urls)), random_state=seed).tolist()
 
 
+def default_api_url() -> str:
+    """API_URL, sinon localhost sur API_PORT : lit le .env, comme la connexion à la base."""
+    from phishing_detection.data import _load_dotenv_values
+
+    _load_dotenv_values()
+    return os.getenv("API_URL") or f"http://localhost:{os.getenv('API_PORT', '8000')}"
+
+
 def send_to_api(urls: Iterable[str], api_url: str, client: httpx.Client | None = None) -> int:
     """Envoie chaque URL à POST /predict, comme le front ; renvoie le nombre de succès."""
     own_client = client is None
@@ -120,8 +128,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--api-url",
-        default=os.getenv("API_URL", f"http://localhost:{os.getenv('API_PORT', '8000')}"),
-        help="adresse de l'API pour --from-dataset",
+        default=None,
+        help="adresse de l'API pour --from-dataset (défaut : API_URL ou API_PORT du .env)",
     )
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
@@ -132,8 +140,9 @@ def main() -> None:
         inserted = insert_predictions(get_engine(), args.predictions, args.drift, args.seed)
         print(f"{inserted} prédictions {'en dérive' if args.drift else 'normales'} ajoutées")
     if args.from_dataset:
-        sent = send_to_api(dataset_urls(args.from_dataset, args.seed), args.api_url)
-        print(f"{sent} URLs du dataset de référence envoyées à {args.api_url}")
+        api_url = args.api_url or default_api_url()
+        sent = send_to_api(dataset_urls(args.from_dataset, args.seed), api_url)
+        print(f"{sent} URLs du dataset de référence envoyées à {api_url}")
 
 
 if __name__ == "__main__":
