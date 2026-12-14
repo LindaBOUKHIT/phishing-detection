@@ -373,22 +373,11 @@ print(error_analysis.round(4).to_string(index=False))
 
 print("\n=== SAUVEGARDE ===")
 
-comparison.to_csv(
-    OUT / "metrics_comparison.csv",
-    index=False,
-)
-
-subgroups.to_csv(
-    OUT / "subgroup_metrics.csv",
-    index=False,
-)
-
-matrix.to_csv(OUT / "confusion_matrix.csv")
-
-error_analysis.to_csv(
-    OUT / "ten_errors.csv",
-    index=False,
-)
+# JSON plutôt que CSV : aucun fichier CSV n'est versionné dans le dépôt.
+comparison.to_json(OUT / "metrics_comparison.json", orient="records", indent=2, force_ascii=False)
+subgroups.to_json(OUT / "subgroup_metrics.json", orient="records", indent=2, force_ascii=False)
+matrix.to_json(OUT / "confusion_matrix.json", orient="index", indent=2, force_ascii=False)
+error_analysis.to_json(OUT / "ten_errors.json", orient="records", indent=2, force_ascii=False)
 
 # Predictions sans URL ni domaine brut.
 df[
@@ -452,10 +441,10 @@ with mlflow.start_run(run_name="hgb_v2_external_evaluation") as run:
 
     for filename in [
         "evaluation_results.json",
-        "metrics_comparison.csv",
-        "subgroup_metrics.csv",
-        "confusion_matrix.csv",
-        "ten_errors.csv",
+        "metrics_comparison.json",
+        "subgroup_metrics.json",
+        "confusion_matrix.json",
+        "ten_errors.json",
     ]:
         mlflow.log_artifact(str(OUT / filename))
 

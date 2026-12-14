@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import replace
 from pathlib import Path
@@ -144,8 +145,8 @@ def test_yaml_config_is_respected(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 
 
 def test_dirty_fixture() -> None:
-    path = Path(__file__).parent / "fixtures" / "dirty_dataset.csv"
-    frame = pd.read_csv(path)
+    path = Path(__file__).parent / "fixtures" / "dirty_dataset.json"
+    frame = pd.DataFrame(json.loads(path.read_text(encoding="utf-8")))
     with pytest.raises(DatasetValidationError, match="hors de 0 et 1"):
         DataValidator().validate(frame)
     with pytest.raises(DatasetValidationError, match="Colonnes obligatoires"):
