@@ -238,18 +238,20 @@ def run(config_path: str | Path | None = None, engine: Engine | None = None) -> 
         "ALERTE" if result.is_drifted else "ok",
         report,
     )
-    _maybe_retrain(config, result)
+    _maybe_retrain(config, result, engine)
     return result
 
 
-def _maybe_retrain(config: dict[str, Any], result: DriftResult) -> None:
+def _maybe_retrain(
+    config: dict[str, Any], result: DriftResult, engine: Engine | None = None
+) -> None:
     """Dérive -> réentraînement automatique (TICKET-77). Un échec n'arrête pas le monitoring."""
     if not (result.is_drifted and config["monitoring"].get("auto_retrain", False)):
         return
     try:
         from phishing_detection.monitoring.retrain import maybe_retrain  # import tardif : MLflow
 
-        outcome = maybe_retrain(config, result.is_drifted)
+        outcome = maybe_retrain(config, result.is_drifted, engine=engine)
         logger.info("Réentraînement automatique : %s", outcome.reason)
     except Exception:
         logger.exception("Échec du réentraînement automatique, nouvel essai au prochain calcul")

@@ -2,7 +2,6 @@ import asyncio
 import logging
 import os
 import secrets
-import threading
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Literal
@@ -24,6 +23,7 @@ from phishing_detection.inference.model import (
     predict_url,
 )
 from phishing_detection.inference.model_manager import ModelManager
+from phishing_detection.training.lock import TrainingInProgressError, training_lock
 from phishing_detection.training.register import train_and_register
 
 logger = logging.getLogger(__name__)
@@ -378,9 +378,8 @@ def feedback(request: FeedbackRequest, app_request: Request):
 # 8. ENDPOINT TRAIN (entraînement et décision de promotion)
 # ==========================================
 
-# Un seul entraînement à la fois : un deuxième appel pendant l'entraînement reçoit 409.
-_training_lock = threading.Lock()
-
+# Un seul entraînement à la fois, y compris avec le réentraînement automatique du service
+# drift (verrou PostgreSQL commun, voir training/lock.py) : sinon 409.
 # Dataset d'entraînement par défaut : le même que l'init et le réentraînement automatique.
 DEFAULT_TRAIN_DATASET = "v1"
 
@@ -399,6 +398,7 @@ class TrainResponse(BaseModel):
     thresholds: dict[str, float]
     champion_f1: float | None
     serving_model_version: str | None
+    serving_updated: bool
 
 
 def check_train_key(api_key: str | None) -> None:
@@ -410,15 +410,21 @@ def check_train_key(api_key: str | None) -> None:
         raise HTTPException(status_code=401, detail="Clé X-API-Key absente ou invalide")
 
 
-def describe_decision(result) -> str:
+def describe_decision(result, serving_updated: bool) -> str:
     metrics = result.metrics
     thresholds = result.thresholds
     passes_thresholds = (
         metrics["accuracy"] >= thresholds["min_accuracy"] and metrics["f1"] >= thresholds["min_f1"]
     )
 
-    if result.promoted:
+    if result.promoted and serving_updated:
         return "Seuils atteints et meilleur que le champion : nouveau modèle servi"
+
+    if result.promoted:
+        return (
+            "Promu @champion dans MLflow, mais pas encore chargé par l'API : "
+            "nouvel essai au prochain rechargement automatique"
+        )
 
     if not passes_thresholds:
         return "Seuils non atteints : le modèle servi ne change pas"
@@ -437,15 +443,16 @@ def train(
     check_train_key(x_api_key)
     request = request or TrainRequest()
 
-    if not _training_lock.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="Un entraînement est déjà en cours")
-
     try:
-        result = train_and_register(
-            config,
-            dataset_version=request.dataset_version,
-            tags={"trigger": "api"},
-        )
+        with training_lock(app_request.app.state.engine):
+            result = train_and_register(
+                config,
+                dataset_version=request.dataset_version,
+                tags={"trigger": "api"},
+            )
+
+    except TrainingInProgressError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
     except ValueError as error:
         logger.exception("Entraînement impossible")
@@ -458,9 +465,6 @@ def train(
             detail="Échec de l'entraînement : voir les logs de l'API",
         ) from error
 
-    finally:
-        _training_lock.release()
-
     manager = app_request.app.state.model_manager
 
     # Nouveau champion : on le charge tout de suite, sans attendre le rechargement périodique.
@@ -471,6 +475,8 @@ def train(
             logger.exception("Impossible de recharger le nouveau champion")
 
     _, serving_version = manager.get_model()
+    # Promu dans MLflow ne veut pas dire chargé : on le vérifie sur la version servie.
+    serving_updated = str(serving_version) == result.version
     logger.info(
         "Entraînement via l'API : version %s -> @%s (F1 %.3f)",
         result.version,
@@ -480,7 +486,7 @@ def train(
 
     return TrainResponse(
         status="promoted" if result.promoted else "rejected",
-        decision=describe_decision(result),
+        decision=describe_decision(result, serving_updated),
         run_id=result.run_id,
         model_version=result.version,
         alias=result.alias,
@@ -488,4 +494,5 @@ def train(
         thresholds=result.thresholds,
         champion_f1=result.champion_f1,
         serving_model_version=serving_version,
+        serving_updated=serving_updated,
     )

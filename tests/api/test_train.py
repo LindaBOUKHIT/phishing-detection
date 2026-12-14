@@ -3,12 +3,12 @@
 Aucun test ne contacte MLflow ni S3 : train_and_register est remplacé par un faux.
 """
 
-import threading
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from phishing_detection.inference import main
+from phishing_detection.training import lock
 from phishing_detection.training.register import TrainingResult
 
 THRESHOLDS = {"min_accuracy": 0.80, "min_f1": 0.75}
@@ -36,12 +36,18 @@ def fake_training():
 def test_train_promoted_returns_contract(client, fake_training):
     fake_training.return_value = make_result(promoted=True)
 
-    with patch.object(main.ModelManager, "refresh") as refresh:
+    def load_new_champion(manager):
+        manager.set_model(MagicMock(), "7")
+
+    with patch.object(main.ModelManager, "refresh", autospec=True) as refresh:
+        refresh.side_effect = load_new_champion
         response = client.post("/train", json={"dataset_version": "v1"})
 
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "promoted"
+    assert body["serving_model_version"] == "7"
+    assert body["serving_updated"] is True
     assert body["run_id"] == "abc123"
     assert body["model_version"] == "7"
     assert body["alias"] == "champion"
@@ -52,6 +58,20 @@ def test_train_promoted_returns_contract(client, fake_training):
     fake_training.assert_called_once()
     assert fake_training.call_args.kwargs["dataset_version"] == "v1"
     assert fake_training.call_args.kwargs["tags"] == {"trigger": "api"}
+
+
+def test_train_promoted_but_reload_failed_says_so(client, fake_training):
+    """Promu dans MLflow, mais l'API n'a pas pu charger le modèle : la réponse le dit."""
+    fake_training.return_value = make_result(promoted=True)
+
+    with patch.object(main.ModelManager, "refresh", side_effect=RuntimeError("MLflow down")):
+        body = client.post("/train").json()
+
+    assert body["status"] == "promoted"
+    assert body["serving_updated"] is False
+    assert body["serving_model_version"] == "3"  # toujours l'ancien modèle servi
+    assert "pas encore chargé par l'API" in body["decision"]
+    assert client.get("/health").json()["model_version"] == "3"
 
 
 def test_train_rejected_keeps_serving_model(client, fake_training):
@@ -99,7 +119,7 @@ def test_train_failure_returns_500(client, fake_training):
 
     assert response.status_code == 500
     assert "Échec de l'entraînement" in response.json()["detail"]
-    assert not main._training_lock.locked()  # le verrou est bien relâché
+    assert not lock._local_lock.locked()  # le verrou est bien relâché
 
 
 def test_train_without_mlflow_returns_503(client, fake_training):
@@ -111,12 +131,9 @@ def test_train_without_mlflow_returns_503(client, fake_training):
 
 
 def test_train_already_running_returns_409(client, fake_training):
-    lock: threading.Lock = main._training_lock
-    lock.acquire()
-    try:
+    """Un entraînement en cours (ici : le réentraînement automatique) bloque /train."""
+    with lock.training_lock(None):
         response = client.post("/train")
-    finally:
-        lock.release()
 
     assert response.status_code == 409
     fake_training.assert_not_called()

@@ -27,9 +27,11 @@ from typing import Any
 
 import mlflow
 from mlflow.tracking import MlflowClient
+from sqlalchemy import Engine
 
 from phishing_detection.bootstrap import TRAINING_DATASET_VERSION
 from phishing_detection.config import load_config
+from phishing_detection.training.lock import TrainingInProgressError, training_lock
 from phishing_detection.training.register import register
 
 logger = logging.getLogger(__name__)
@@ -86,11 +88,17 @@ def retrain(
     trigger: str = MANUAL_TRIGGER,
     client: MlflowClient | None = None,
     trainer: Trainer = register,
+    engine: Engine | None = None,
 ) -> RetrainOutcome:
-    """Relance le pipeline complet ; register() décide seul de la promotion."""
+    """Relance le pipeline complet ; register() décide seul de la promotion.
+
+    Le verrou commun avec POST /train (`training_lock`) empêche deux entraînements en même
+    temps : sinon deux promotions concurrentes pourraient se croiser dans MLflow.
+    """
     client = client or _client(config)
     logger.info("Réentraînement (%s) sur le dataset %s…", trigger, TRAINING_DATASET_VERSION)
-    version, promoted = trainer(config, dataset_version=TRAINING_DATASET_VERSION)
+    with training_lock(engine):
+        version, promoted = trainer(config, dataset_version=TRAINING_DATASET_VERSION)
     tag_trigger(client, config, version, trigger)
     alias = config["mlflow"]["champion_alias" if promoted else "challenger_alias"]
     logger.info("Réentraînement terminé : version %s -> @%s", version, alias)
@@ -103,6 +111,7 @@ def maybe_retrain(
     now: datetime | None = None,
     client: MlflowClient | None = None,
     trainer: Trainer = register,
+    engine: Engine | None = None,
 ) -> RetrainOutcome:
     """Réentraîne si la dérive est là, si c'est activé, et si la pause est passée."""
     monitoring = config["monitoring"]
@@ -122,7 +131,11 @@ def maybe_retrain(
         )
         return RetrainOutcome(False, f"pause jusqu'à {next_at}")
 
-    return retrain(config, trigger=DRIFT_TRIGGER, client=client, trainer=trainer)
+    try:
+        return retrain(config, trigger=DRIFT_TRIGGER, client=client, trainer=trainer, engine=engine)
+    except TrainingInProgressError:
+        logger.info("Dérive détectée, mais un entraînement est déjà en cours (POST /train)")
+        return RetrainOutcome(False, "entraînement déjà en cours")
 
 
 def main() -> None:
