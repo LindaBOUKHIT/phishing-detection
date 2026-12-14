@@ -1,4 +1,4 @@
-"""Tests de POST /train (cahier des charges : endpoint d'entraînement).
+"""Tests de POST /train (entraînement et décision de promotion).
 
 Aucun test ne contacte MLflow ni S3 : train_and_register est remplacé par un faux.
 """

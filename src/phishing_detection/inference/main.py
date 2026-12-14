@@ -375,7 +375,7 @@ def feedback(request: FeedbackRequest, app_request: Request):
 
 
 # ==========================================
-# 8. ENDPOINT TRAIN (cahier des charges : POST /train)
+# 8. ENDPOINT TRAIN (entraînement et décision de promotion)
 # ==========================================
 
 # Un seul entraînement à la fois : un deuxième appel pendant l'entraînement reçoit 409.
