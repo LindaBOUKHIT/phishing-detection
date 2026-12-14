@@ -385,7 +385,7 @@ phishing-detection/
 │
 ├── config.yaml              # paramètres centralisés
 ├── docker-compose.yml       # lance toute la plateforme
-├── notebooks/               # EDA, baseline, comparaison des modèles
+├── notebooks/               # EDA, comparaison des modèles, des pipelines et des transformations
 ├── src/phishing_detection/
 │   ├── features.py          # features URL (partagées entraînement / inférence)
 │   ├── data/                # chargement S3, validation, nettoyage
