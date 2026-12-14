@@ -93,16 +93,22 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
       `relation "drift" does not exist`, sans conséquence (les deux autres tables sont bien vidées).
 - [ ] Remplir la base avec un trafic **représentatif de la référence** : en dessous de
       `monitoring.min_current_rows` (30), Evidently ne calcule pas la dérive et Grafana reste vide.
-      Envoyer à l'API 200 URLs tirées du dataset qui sert de référence à Evidently (PhiUSIIL) :
+      Envoyer à l'API 500 URLs tirées du dataset qui sert de référence à Evidently (PhiUSIIL),
+      **service `drift` arrêté** pendant le remplissage, pour qu'aucun calcul ne tombe sur une
+      fenêtre encore incomplète (et ne lance un réentraînement prématuré) :
       ```
-      uv run python -m phishing_detection.monitoring.simulate --from-dataset 200
+      docker compose stop drift
+      uv run python -m phishing_detection.monitoring.simulate --from-dataset 500
+      docker compose start drift
       ```
-      (`--api-url http://localhost:8001` si `API_PORT` a été changé dans `.env`.)
+      (L'adresse de l'API est lue dans `.env` : `API_URL`, sinon `API_PORT` ; `--api-url` pour la forcer.)
       ⚠️ **Ne pas utiliser `--predictions 30` sans `--drift`** : ces URLs sont trop uniformes
       (6 domaines en `https://www.`) et donnent plus de 90 % de features en dérive face à la
       référence. Cela déclencherait le réentraînement, donc la pause de 24 h, avant la soutenance.
-      200 URLs, et non 30 : les quelques analyses faites à la main dans le front (forcément
-      atypiques) restent minoritaires dans la fenêtre des 1 000 dernières prédictions.
+      500 URLs, et non 30 ni 200 : avec moins d'URLs, l'échantillon peut encore paraître en
+      dérive (41,67 % mesurés à 200 URLs lors d'une revue, 0 % à 500), et les quelques analyses
+      faites à la main dans le front (forcément atypiques) restent minoritaires dans la fenêtre
+      des 1 000 dernières prédictions.
       Attendre une minute et vérifier dans Grafana que la dérive est calculée et **verte**.
       **À valider dès la répétition** : si elle n'est pas verte, ne pas continuer, faire
       `down -v` et prévenir l'équipe.
@@ -161,7 +167,7 @@ tournerait en même temps que le service `drift` et pourrait lancer un second r�
 | Pastille « API hors ligne » | L'API ne répond pas : le dire calmement (« on a prévu ce cas »), puis vidéo. |
 | Pastille « Modèle indisponible » (ambre) | L'API tourne mais refuse ou n'a pas de champion (ancien modèle à 13 features, ou `init` pas fini). En démo : passer à la vidéo ; à la répétition : `docker compose down -v` puis relancer. |
 | Verdict différent de celui noté la veille | Le commenter : « le modèle est probabiliste » ; c'est l'occasion de montrer le bouton de signalement. |
-| L'alerte ne se déclenche pas dans les 2 min | Lancer le calcul immédiat (séquence 5), sinon montrer la capture d'écran de l'alerte (dans la vidéo). |
+| L'alerte ne se déclenche pas dans les 2 min | Ne pas lancer de calcul manuel (il ferait concurrence au service `drift`) : vérifier que le service `drift` tourne (`docker compose ps`), sinon montrer l'alerte dans la vidéo. |
 | Pas d'Internet | Rien ne dépend d'Internet une fois les images Docker téléchargées et le premier `init` fait : tout préparer la veille. |
 
 ---
