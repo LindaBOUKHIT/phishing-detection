@@ -1,0 +1,26 @@
+[
+  {
+    "metric": "accuracy",
+    "validation": 0.86987305,
+    "external": 0.6119873817,
+    "difference_pp": -25.7885668337
+  },
+  {
+    "metric": "f1",
+    "validation": 0.8246885973,
+    "external": 0.6995114007,
+    "difference_pp": -12.5177196683
+  },
+  {
+    "metric": "precision",
+    "validation": 0.886264644,
+    "external": 0.5707641196,
+    "difference_pp": -31.5500524436
+  },
+  {
+    "metric": "recall",
+    "validation": 0.7711130713,
+    "external": 0.9032597266,
+    "difference_pp": 13.2146655285
+  }
+]

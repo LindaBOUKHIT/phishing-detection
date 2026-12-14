@@ -1,0 +1,10 @@
+{
+  "Reel phishing": {
+    "Predit phishing": 1718,
+    "Predit legitime": 184
+  },
+  "Reel legitime": {
+    "Predit phishing": 1292,
+    "Predit legitime": 610
+  }
+}

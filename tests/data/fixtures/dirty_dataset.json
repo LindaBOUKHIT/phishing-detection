@@ -1,0 +1,14 @@
+[
+  {
+    "URL": "https://legitimate.test",
+    "label": 1
+  },
+  {
+    "URL": "http://suspect.test",
+    "label": 7
+  },
+  {
+    "URL": "example.test/path",
+    "label": 0
+  }
+]

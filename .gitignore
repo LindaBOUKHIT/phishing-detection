@@ -54,3 +54,8 @@ mlartifacts/
 reports/
 # MLflow artifacts
 artifacts/
+
+# Données tabulaires : jamais dans git (les résultats sont en JSON ou en Markdown)
+*.csv
+*.csv.gz
+*.parquet

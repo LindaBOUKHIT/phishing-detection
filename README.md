@@ -120,7 +120,7 @@ une vitesse d'apprentissage de 0,1, 31 feuilles maximum, `early_stopping=False` 
 4. **Évaluation et promotion** sur la validation v1 : accuracy ≥ 0,80 et F1 phishing ≥ 0,75, puis comparaison du F1 avec le champion compatible, sur les mêmes données. À égalité ou si le candidat est moins bon, il reste `@challenger`. Sans champion comparable, les seuils suffisent.
 5. **Traçabilité** : métriques, paramètres, empreinte des données, configuration, commit et version des features enregistrés dans MLflow. Le test réservé ne décide pas de la promotion.
 
-Voir la [comparaison des modèles](docs/ticket56/conclusion.md) et [les résultats TICKET-56](docs/ticket56/comparison.csv).
+Voir la [comparaison des modèles](docs/ticket56/conclusion.md) et [les résultats TICKET-56](docs/ticket56/comparison.json).
 
 ---
 
