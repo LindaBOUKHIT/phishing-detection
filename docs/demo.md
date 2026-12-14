@@ -54,7 +54,8 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
         la simulation de dérive, qu'on ne relance plus après la remise à zéro.
 - [ ] **Après la répétition**, remettre à zéro, dans `phishing-demo` uniquement : `docker compose down -v`, puis
       `docker compose up -d`. Indispensable : la répétition a lancé un réentraînement, et la pause
-      de 24 h (`monitoring.retrain_cooldown_hours`) empêcherait celui de la soutenance. `down -v`
+      de 1 h (`monitoring.retrain_cooldown_hours`, #65) empêcherait celui de la soutenance si elle
+      a lieu moins d'une heure après. `down -v`
       efface aussi l'historique MLflow (dans PostgreSQL), donc cette pause.
 - [ ] Le `down -v` efface aussi les datasets dans S3 : l'init les retélécharge (le serveur de l'UCI
       peut être très lent, compter jusqu'à 20 min ; Internet obligatoire). C'est pour ça qu'on le
@@ -104,7 +105,7 @@ sans donnée perso → on surveille la production → la dérive déclenche un r
       (L'adresse de l'API est lue dans `.env` : `API_URL`, sinon `API_PORT` ; `--api-url` pour la forcer.)
       ⚠️ **Ne pas utiliser `--predictions 30` sans `--drift`** : ces URLs sont trop uniformes
       (6 domaines en `https://www.`) et donnent plus de 90 % de features en dérive face à la
-      référence. Cela déclencherait le réentraînement, donc la pause de 24 h, avant la soutenance.
+      référence. Cela déclencherait le réentraînement, donc la pause de 1 h, juste avant la soutenance.
       500 URLs, et non 30 ni 200 : avec moins d'URLs, l'échantillon peut encore paraître en
       dérive (41,67 % mesurés à 200 URLs lors d'une revue, 0 % à 500), et les quelques analyses
       faites à la main dans le front (forcément atypiques) restent minoritaires dans la fenêtre
@@ -151,8 +152,8 @@ Le service `drift` recalcule toutes les 60 s (`monitoring.interval_seconds`), pu
 la dérive. Ne pas lancer de calcul manuel (`python -m phishing_detection.monitoring.drift`) : il
 tournerait en même temps que le service `drift` et pourrait lancer un second réentraînement.
 
-- Le réentraînement automatique attend 24 h entre deux runs (`monitoring.retrain_cooldown_hours`) :
-  si une dérive a déjà été simulée depuis le dernier `down -v` (répétition), il ne se relance pas.
+- Le réentraînement automatique attend 1 h entre deux runs (`monitoring.retrain_cooldown_hours`) :
+  si une dérive a été simulée moins d'une heure avant (répétition), il ne se relance pas.
   D'où la remise à zéro après la répétition (section 2).
 - Ces prédictions simulées restent dans la base : relancer la démo demande de vider la table
   `predictions` (voir « 30 minutes avant »).
