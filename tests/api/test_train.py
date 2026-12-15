@@ -130,6 +130,17 @@ def test_train_without_mlflow_returns_503(client, fake_training):
     assert response.status_code == 503
 
 
+def test_train_without_database_returns_503(client, fake_training, monkeypatch):
+    """Sans PostgreSQL, pas de verrou partagé avec le drift : /train refuse."""
+    monkeypatch.setattr(client.app.state, "engine", None)
+
+    response = client.post("/train")
+
+    assert response.status_code == 503
+    assert "Base de données indisponible" in response.json()["detail"]
+    fake_training.assert_not_called()
+
+
 def test_train_already_running_returns_409(client, fake_training):
     """Un entraînement en cours (ici : le réentraînement automatique) bloque /train."""
     with lock.training_lock(None):

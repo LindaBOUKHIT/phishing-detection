@@ -443,8 +443,12 @@ def train(
     check_train_key(x_api_key)
     request = request or TrainRequest()
 
+    # Sans PostgreSQL, le verrou partagé avec le service drift n'existe pas :
+    # on refuse plutôt que de risquer deux entraînements en même temps.
+    engine = require_engine(app_request)
+
     try:
-        with training_lock(app_request.app.state.engine):
+        with training_lock(engine):
             result = train_and_register(
                 config,
                 dataset_version=request.dataset_version,
