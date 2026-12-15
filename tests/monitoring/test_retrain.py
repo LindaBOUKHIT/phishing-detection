@@ -179,3 +179,27 @@ def test_retrain_failure_never_stops_monitoring(monkeypatch):
     monkeypatch.setattr(module, "maybe_retrain", MagicMock(side_effect=RuntimeError("MLflow down")))
 
     drift._maybe_retrain(make_config(), _result(True))  # ne lève pas
+
+
+def test_drift_waits_when_api_training_is_running():
+    """POST /train tient le verrou : le réentraînement automatique ne se lance pas."""
+    from phishing_detection.training.lock import training_lock
+
+    trainer = make_trainer()
+
+    with training_lock(None):
+        outcome = maybe_retrain(make_config(), True, now=NOW, client=make_client(), trainer=trainer)
+
+    assert not outcome.retrained
+    assert outcome.reason == "entraînement déjà en cours"
+    trainer.assert_not_called()
+
+
+def test_drift_passes_its_engine_to_the_lock(monkeypatch):
+    called = MagicMock(return_value=module.RetrainOutcome(False, "pas de dérive"))
+    monkeypatch.setattr(module, "maybe_retrain", called)
+    engine = object()
+
+    drift._maybe_retrain(make_config(), _result(True), engine)
+
+    assert called.call_args.kwargs["engine"] is engine

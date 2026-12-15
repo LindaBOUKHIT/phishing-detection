@@ -1,11 +1,12 @@
 import asyncio
 import logging
 import os
+import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import Engine, select
@@ -22,6 +23,8 @@ from phishing_detection.inference.model import (
     predict_url,
 )
 from phishing_detection.inference.model_manager import ModelManager
+from phishing_detection.training.lock import TrainingInProgressError, training_lock
+from phishing_detection.training.register import train_and_register
 
 logger = logging.getLogger(__name__)
 
@@ -368,4 +371,132 @@ def feedback(request: FeedbackRequest, app_request: Request):
         feedback_id=feedback_id,
         prediction_id=request.prediction_id,
         correct=request.correct,
+    )
+
+
+# ==========================================
+# 8. ENDPOINT TRAIN (entraînement et décision de promotion)
+# ==========================================
+
+# Un seul entraînement à la fois, y compris avec le réentraînement automatique du service
+# drift (verrou PostgreSQL commun, voir training/lock.py) : sinon 409.
+# Dataset d'entraînement par défaut : le même que l'init et le réentraînement automatique.
+DEFAULT_TRAIN_DATASET = "v1"
+
+
+class TrainRequest(BaseModel):
+    dataset_version: Literal["v0", "v1"] = DEFAULT_TRAIN_DATASET
+
+
+class TrainResponse(BaseModel):
+    status: Literal["promoted", "rejected"]
+    decision: str
+    run_id: str
+    model_version: str
+    alias: str
+    metrics: dict[str, float]
+    thresholds: dict[str, float]
+    champion_f1: float | None
+    serving_model_version: str | None
+    serving_updated: bool
+
+
+def check_train_key(api_key: str | None) -> None:
+    """Protection minimale : si TRAIN_API_KEY est défini, l'en-tête X-API-Key est exigé."""
+
+    expected = os.getenv("TRAIN_API_KEY")
+
+    if expected and not (api_key and secrets.compare_digest(api_key, expected)):
+        raise HTTPException(status_code=401, detail="Clé X-API-Key absente ou invalide")
+
+
+def describe_decision(result, serving_updated: bool) -> str:
+    metrics = result.metrics
+    thresholds = result.thresholds
+    passes_thresholds = (
+        metrics["accuracy"] >= thresholds["min_accuracy"] and metrics["f1"] >= thresholds["min_f1"]
+    )
+
+    if result.promoted and serving_updated:
+        return "Seuils atteints et meilleur que le champion : nouveau modèle servi"
+
+    if result.promoted:
+        return (
+            "Promu @champion dans MLflow, mais pas encore chargé par l'API : "
+            "nouvel essai au prochain rechargement automatique"
+        )
+
+    if not passes_thresholds:
+        return "Seuils non atteints : le modèle servi ne change pas"
+
+    return "Seuils atteints mais pas meilleur que le champion : le modèle servi ne change pas"
+
+
+@app.post("/train", response_model=TrainResponse)
+def train(
+    app_request: Request,
+    request: TrainRequest | None = None,
+    x_api_key: str | None = Header(default=None),
+):
+    """Lance cleaning, training et validation, puis la décision de promotion."""
+
+    check_train_key(x_api_key)
+    request = request or TrainRequest()
+
+    # Sans PostgreSQL, le verrou partagé avec le service drift n'existe pas :
+    # on refuse plutôt que de risquer deux entraînements en même temps.
+    engine = require_engine(app_request)
+
+    try:
+        with training_lock(engine):
+            result = train_and_register(
+                config,
+                dataset_version=request.dataset_version,
+                tags={"trigger": "api"},
+            )
+
+    except TrainingInProgressError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+
+    except ValueError as error:
+        logger.exception("Entraînement impossible")
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+    except Exception as error:
+        logger.exception("Échec de l'entraînement")
+        raise HTTPException(
+            status_code=500,
+            detail="Échec de l'entraînement : voir les logs de l'API",
+        ) from error
+
+    manager = app_request.app.state.model_manager
+
+    # Nouveau champion : on le charge tout de suite, sans attendre le rechargement périodique.
+    if result.promoted:
+        try:
+            manager.refresh()
+        except Exception:
+            logger.exception("Impossible de recharger le nouveau champion")
+
+    _, serving_version = manager.get_model()
+    # Promu dans MLflow ne veut pas dire chargé : on le vérifie sur la version servie.
+    serving_updated = str(serving_version) == result.version
+    logger.info(
+        "Entraînement via l'API : version %s -> @%s (F1 %.3f)",
+        result.version,
+        result.alias,
+        result.metrics["f1"],
+    )
+
+    return TrainResponse(
+        status="promoted" if result.promoted else "rejected",
+        decision=describe_decision(result, serving_updated),
+        run_id=result.run_id,
+        model_version=result.version,
+        alias=result.alias,
+        metrics=result.metrics,
+        thresholds=result.thresholds,
+        champion_f1=result.champion_f1,
+        serving_model_version=serving_version,
+        serving_updated=serving_updated,
     )

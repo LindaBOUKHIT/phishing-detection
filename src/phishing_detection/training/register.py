@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+from dataclasses import dataclass, field
 from subprocess import CalledProcessError, check_output
 from typing import Any
 
@@ -17,6 +18,20 @@ from phishing_detection.data import get_s3_client, load_data_config
 from phishing_detection.data.loader import get_dataset_hash, load_dataset
 from phishing_detection.features import FEATURE_NAMES, FEATURE_VERSION, compute_features
 from phishing_detection.training.train import SKOPS_TRUSTED_TYPES, evaluate, fit_with_test_set
+
+
+@dataclass
+class TrainingResult:
+    """Résultat complet d'un entraînement (renvoyé par POST /train)."""
+
+    version: str
+    promoted: bool
+    run_id: str
+    alias: str
+    metrics: dict[str, float]
+    champion_f1: float | None = None
+    comparison_status: str = "no_champion"
+    thresholds: dict[str, float] = field(default_factory=dict)
 
 
 def should_promote(
@@ -45,6 +60,20 @@ def get_git_commit() -> str:
 
 def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, bool]:
     """Register a model version and update the champion alias if it qualifies."""
+    result = train_and_register(config, dataset_version=dataset_version)
+    return result.version, result.promoted
+
+
+def train_and_register(
+    config: dict[str, Any],
+    dataset_version: str = "v0",
+    tags: dict[str, str] | None = None,
+) -> TrainingResult:
+    """Cleaning, training et validation, puis enregistrement dans MLflow.
+
+    Le modèle reçoit l'alias champion s'il passe les seuils de config.yaml et bat le
+    champion actuel ; sinon il reçoit l'alias challenger et le modèle servi ne change pas.
+    """
     data_config = load_data_config(dataset_version=dataset_version)
     s3_client = get_s3_client(data_config)
     dataset = load_dataset(s3_client, data_config)
@@ -84,7 +113,7 @@ def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, 
                 status = "incompatible_champion_features"
 
     promoted = should_promote(metrics, config["threshold"], champion_f1)
-    with mlflow.start_run():
+    with mlflow.start_run() as run:
         mlflow.log_params(model.named_steps["classifier"].get_params())
         mlflow.log_param("test_size", config["data"]["test_size"])
         mlflow.log_metrics(metrics)
@@ -100,6 +129,7 @@ def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, 
                 "config_hash": config_hash,
                 "dataset_version": dataset_version,
                 "feature_version": FEATURE_VERSION,
+                **(tags or {}),
             }
         )
         # Copie de la config utilisée, visible dans les artefacts du run.
@@ -116,7 +146,16 @@ def register(config: dict[str, Any], dataset_version: str = "v0") -> tuple[str, 
         client.set_registered_model_alias(name, selected_alias, version.version)
         mlflow.set_tag("comparison_status", status)
         mlflow.set_tag("promotion_decision", selected_alias)
-    return str(version.version), promoted
+    return TrainingResult(
+        version=str(version.version),
+        promoted=promoted,
+        run_id=run.info.run_id,
+        alias=selected_alias,
+        metrics=metrics,
+        champion_f1=champion_f1,
+        comparison_status=status,
+        thresholds=dict(config["threshold"]),
+    )
 
 
 def main() -> None:
