@@ -149,6 +149,12 @@ Voir la [comparaison des modèles](docs/ticket56/conclusion.md) et [les résulta
 | `POST /predict` | Analyse, probabilité, explications et identifiant enregistré (ou null si la base est indisponible) |
 | `GET /history?limit=20` | Dernières prédictions enregistrées |
 | `POST /feedback` | Signalement associé à une prédiction |
+| `POST /train` | Lance cleaning, training et validation ; renvoie le statut (`promoted` ou `rejected`), le `run_id` MLflow, les métriques, les seuils et la décision |
+
+`POST /train` (corps optionnel `{"dataset_version": "v1"}`) : le modèle devient `@champion`
+seulement s'il atteint les seuils de `config.yaml` **et** bat le champion actuel ; sinon il
+reçoit l'alias `@challenger` et le modèle servi ne change pas. Un seul entraînement à la fois
+(409 sinon). Si `TRAIN_API_KEY` est défini dans le `.env`, l'en-tête `X-API-Key` est exigé.
 
 ### Captures de l'application et de MLflow
 
@@ -334,6 +340,12 @@ Pour tester l'API sans l'interface :
 
 ```bash
 curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" -d '{"url": "https://secure-account.example.test/verify"}'
+```
+
+Pour lancer un entraînement (environ 1 à 2 minutes) :
+
+```bash
+curl -X POST http://localhost:8000/train -H "Content-Type: application/json" -d '{"dataset_version": "v1"}'
 ```
 
 ### Arrêter
