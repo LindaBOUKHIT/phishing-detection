@@ -1,5 +1,6 @@
 """Training-serving parity tests (TICKET-62)."""
 
+import json
 from pathlib import Path
 
 import joblib
@@ -17,7 +18,7 @@ from phishing_detection.features import FEATURE_NAMES
 from phishing_detection.inference import main as api
 from phishing_detection.training import train as training
 
-FIXTURE_PATH = Path(__file__).parent / "fixtures" / "parity_urls.csv"
+FIXTURE_PATH = Path(__file__).parent / "fixtures" / "parity_urls.json"
 
 MODEL_VERSION = "62"
 
@@ -31,7 +32,7 @@ EXPECTED_CLASS_COUNTS = {
 @pytest.fixture
 def parity_dataset():
     """Load real PhiUSIIL URLs and synthetic edge cases."""
-    dataset = pd.read_csv(FIXTURE_PATH, encoding="utf-8")
+    dataset = pd.DataFrame(json.loads(FIXTURE_PATH.read_text(encoding="utf-8")))
 
     assert len(dataset) == EXPECTED_URL_COUNT
     assert dataset["URL"].nunique() == EXPECTED_URL_COUNT
