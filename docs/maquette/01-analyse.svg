@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 900" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <title>Maquette écran 1 : saisie + résultat</title>
+  <rect width="1280" height="900" fill="#f4f6fa"/>
+
+  <!-- Barre du haut -->
+  <rect width="1280" height="64" fill="#1f2a44"/>
+  <circle cx="44" cy="32" r="14" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <path d="M38 32 l5 5 l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <text x="70" y="39" fill="#ffffff" font-size="20" font-weight="600">Phishing Detection</text>
+  <text x="1000" y="39" fill="#ffffff" font-size="16" font-weight="600">Analyser</text>
+  <rect x="996" y="50" width="70" height="3" fill="#ffffff"/>
+  <text x="1100" y="39" fill="#aab4cc" font-size="16">Historique</text>
+
+  <!-- Saisie -->
+  <text x="640" y="130" text-anchor="middle" fill="#1f2a44" font-size="30" font-weight="700">Cette URL est-elle du phishing ?</text>
+  <text x="640" y="162" text-anchor="middle" fill="#5b6478" font-size="16">Collez une adresse : le modèle l'analyse à partir du texte de l'URL, sans ouvrir la page.</text>
+  <rect x="240" y="190" width="640" height="56" rx="10" fill="#ffffff" stroke="#c5cbd8" stroke-width="2"/>
+  <text x="262" y="225" fill="#1f2a44" font-size="17">http://paypa1-secure-login.com/verify</text>
+  <rect x="896" y="190" width="144" height="56" rx="10" fill="#3557d6"/>
+  <text x="968" y="225" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="600">Analyser</text>
+  <text x="240" y="270" fill="#8a92a6" font-size="13">Exemples :  google.com   ·   http://192.168.0.1/login   ·   https://amazon-verif.xyz</text>
+
+  <!-- Carte résultat -->
+  <rect x="240" y="300" width="800" height="520" rx="14" fill="#ffffff" stroke="#e1e5ee" stroke-width="2"/>
+  <rect x="240" y="300" width="10" height="520" rx="5" fill="#d93a3a"/>
+  <circle cx="306" cy="364" r="28" fill="#fdecec"/>
+  <text x="306" y="374" text-anchor="middle" fill="#d93a3a" font-size="30" font-weight="700">!</text>
+  <text x="350" y="358" fill="#d93a3a" font-size="28" font-weight="700">Phishing</text>
+  <text x="350" y="384" fill="#5b6478" font-size="15">Ne saisissez pas vos identifiants sur ce site.</text>
+  <text x="1010" y="366" text-anchor="end" fill="#1f2a44" font-size="40" font-weight="700">93 %</text>
+  <text x="1010" y="388" text-anchor="end" fill="#8a92a6" font-size="13">probabilité de phishing</text>
+
+  <!-- Jauge -->
+  <rect x="278" y="414" width="724" height="12" rx="6" fill="#edf0f5"/>
+  <rect x="278" y="414" width="673" height="12" rx="6" fill="#d93a3a"/>
+  <line x1="640" y1="408" x2="640" y2="432" stroke="#1f2a44" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="640" y="450" text-anchor="middle" fill="#8a92a6" font-size="12">seuil 50 %</text>
+
+  <!-- Explications -->
+  <text x="278" y="498" fill="#1f2a44" font-size="20" font-weight="700">Pourquoi ?</text>
+  <text x="380" y="498" fill="#8a92a6" font-size="13">les 3 éléments qui ont le plus pesé (sprint 3)</text>
+  <g font-size="16" fill="#1f2a44">
+    <rect x="278" y="516" width="724" height="50" rx="8" fill="#f7f8fb"/>
+    <text x="298" y="547">⚠  Le domaine imite une marque connue (« paypa1 »)</text>
+    <rect x="862" y="535" width="120" height="10" rx="5" fill="#f5c2c2"/><rect x="862" y="535" width="104" height="10" rx="5" fill="#d93a3a"/>
+    <rect x="278" y="576" width="724" height="50" rx="8" fill="#f7f8fb"/>
+    <text x="298" y="607">⚠  L'URL n'utilise pas HTTPS</text>
+    <rect x="862" y="595" width="120" height="10" rx="5" fill="#f5c2c2"/><rect x="862" y="595" width="76" height="10" rx="5" fill="#d93a3a"/>
+    <rect x="278" y="636" width="724" height="50" rx="8" fill="#f7f8fb"/>
+    <text x="298" y="667">⚠  Mots sensibles dans l'URL : « secure », « login », « verify »</text>
+    <rect x="862" y="655" width="120" height="10" rx="5" fill="#f5c2c2"/><rect x="862" y="655" width="52" height="10" rx="5" fill="#d93a3a"/>
+  </g>
+
+  <!-- Pied de carte -->
+  <line x1="278" y1="716" x2="1002" y2="716" stroke="#e1e5ee" stroke-width="2"/>
+  <text x="278" y="770" fill="#8a92a6" font-size="13">Modèle v3 · prédiction n° 42</text>
+  <rect x="772" y="744" width="230" height="44" rx="8" fill="#ffffff" stroke="#c5cbd8" stroke-width="2"/>
+  <text x="887" y="772" text-anchor="middle" fill="#1f2a44" font-size="15">Le modèle s'est trompé</text>
+
+  <!-- Annotations -->
+  <g font-size="13" fill="#7a3fd1">
+    <text x="1060" y="222">① champ + bouton (TICKET-49)</text>
+    <text x="1060" y="364">② couleur rouge / verte</text>
+    <text x="1060" y="382">    + probabilité en % (TICKET-65)</text>
+    <text x="1060" y="500">③ explications</text>
+    <text x="1060" y="518">    de l'API (TICKET-73)</text>
+    <text x="1060" y="770">④ appelle /feedback</text>
+    <text x="1060" y="788">    (TICKET-75)</text>
+  </g>
+
+  <!-- Variante légitime -->
+  <text x="40" y="870" fill="#5b6478" font-size="13">Variante « légitime » : bande et titre en vert (#1f9d55), icône ✓, texte « Ce site semble sûr ». États prévus : chargement (bouton désactivé + spinner), erreur API (bandeau rouge « API injoignable, réessayez »), URL invalide (message sous le champ).</text>
+</svg>

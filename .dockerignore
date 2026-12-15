@@ -1,0 +1,21 @@
+# Fichiers exclus des images Docker (API et service drift)
+.git
+.venv
+.env
+.env.*
+!.env.example
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.codex-runs
+frontend/node_modules
+frontend/dist
+data
+reports
+notebooks
+mlruns
+mlartifacts
+*.db
+**/node_modules
+frontend/dist
+frontend/.env

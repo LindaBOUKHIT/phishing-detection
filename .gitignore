@@ -13,7 +13,7 @@ wheels/
 .codex-runs/
 
 # Data / artefacts
-data/
+/data/
 mlruns/
 mlartifacts/
 .env
@@ -41,3 +41,21 @@ frontend/dist/
 
 # Volumes Docker locaux (MinIO, Postgres, Grafana)
 volumes/
+data/raw/
+# MLflow local
+mlflow.db
+mlflow.db-journal
+mlflow.db-shm
+mlflow.db-wal
+mlruns/
+mlartifacts/
+
+# Rapports Evidently
+reports/
+# MLflow artifacts
+artifacts/
+
+# Données tabulaires : jamais dans git (les résultats sont en JSON ou en Markdown)
+*.csv
+*.csv.gz
+*.parquet

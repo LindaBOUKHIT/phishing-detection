@@ -1,0 +1,138 @@
+[
+  {
+    "URL": "http://www.to6.vvcnu.com",
+    "label": 0
+  },
+  {
+    "URL": "https://www.leathercouncil.org",
+    "label": 1
+  },
+  {
+    "URL": "https://www.mmstadium.com",
+    "label": 1
+  },
+  {
+    "URL": "http://www.namdeinvest.com",
+    "label": 0
+  },
+  {
+    "URL": "https://casenewzaeland-meta--preview-name-2wu2rcut.firebaseapp.com/",
+    "label": 0
+  },
+  {
+    "URL": "http://www.listen-books.com",
+    "label": 0
+  },
+  {
+    "URL": "https://www.diemon.com",
+    "label": 1
+  },
+  {
+    "URL": "http://www.prefix.usapappers.com",
+    "label": 0
+  },
+  {
+    "URL": "https://www.historync.org",
+    "label": 1
+  },
+  {
+    "URL": "https://www.brswimwear.com",
+    "label": 1
+  },
+  {
+    "URL": "https://www.paademode.com",
+    "label": 1
+  },
+  {
+    "URL": "http://www.amazcaom-co-jp.amazzeon.emsxcs.cn/",
+    "label": 0
+  },
+  {
+    "URL": "http://www.tineri.ro",
+    "label": 0
+  },
+  {
+    "URL": "https://www.toshin.com",
+    "label": 1
+  },
+  {
+    "URL": "http://www.inoxdvr.com",
+    "label": 0
+  },
+  {
+    "URL": "https://www.wausauschools.org",
+    "label": 1
+  },
+  {
+    "URL": "http://www.learnbester.com",
+    "label": 0
+  },
+  {
+    "URL": "https://www.atelierozmoz.be",
+    "label": 1
+  },
+  {
+    "URL": "https://www.boxturtles.com",
+    "label": 1
+  },
+  {
+    "URL": "http://www.lwe-shaparak.ga",
+    "label": 0
+  },
+  {
+    "URL": "https://example.com/search?q=python&page=2",
+    "label": 1
+  },
+  {
+    "URL": "https://example.com/?id=123&action=verify",
+    "label": 0
+  },
+  {
+    "URL": "http://192.0.2.10/login",
+    "label": 0
+  },
+  {
+    "URL": "http://[2001:db8::1]/account",
+    "label": 0
+  },
+  {
+    "URL": "https://café.example/menu",
+    "label": 1
+  },
+  {
+    "URL": "https://example.com/été",
+    "label": 1
+  },
+  {
+    "URL": "https://example.com:8443/login",
+    "label": 0
+  },
+  {
+    "URL": "https://example.org:8080/documentation",
+    "label": 1
+  },
+  {
+    "URL": "http://example.com/documentation",
+    "label": 1
+  },
+  {
+    "URL": "http://example.org/public/resources/index.html",
+    "label": 1
+  },
+  {
+    "URL": "https://example.com/documents/archive/2026/december/public/resources/documentation/index.html",
+    "label": 1
+  },
+  {
+    "URL": "http://example.com/account/security/verification/session/update/confirmation/request/index.php",
+    "label": 0
+  },
+  {
+    "URL": "https://example.com/%6C%6F%67%69%6E?redirect=%2Faccount",
+    "label": 0
+  },
+  {
+    "URL": "https://example.com/verify?token=%41%42%43%31%32%33",
+    "label": 0
+  }
+]

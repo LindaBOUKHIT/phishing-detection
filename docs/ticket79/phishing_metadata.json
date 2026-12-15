@@ -1,0 +1,11 @@
+{
+  "source": "PhishTank",
+  "collection_date": "2026-12-12",
+  "initial_recent_count": 1941,
+  "final_count": 1902,
+  "unique_domains": 1189,
+  "known_train_domains_urls": 85,
+  "unknown_train_domains_urls": 1817,
+  "raw_sha256": "3c412fb6f05466a5c01d59c47fb3ea3acec26556c4cc3147eaf48655aff706c4",
+  "processed_sha256": "c6ca46f390a0b875e2482f8e5cce8c7a29b41478ed7c8871d501984496463ee7"
+}

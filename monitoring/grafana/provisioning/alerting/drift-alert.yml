@@ -1,0 +1,63 @@
+# Alerte de dérive (TICKET-76), créée automatiquement au démarrage de Grafana.
+#
+# Elle se déclenche quand le dernier calcul de drift.py a marqué le jeu de données « en dérive »
+# (ligne 'dataset', is_drifted = vrai). drift.py décide is_drifted avec
+# monitoring.drift_threshold de config.yaml : le seuil reste donc à un seul endroit.
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: monitoring
+    folder: Phishing Detection
+    interval: 1m
+    rules:
+      - uid: phishing-drift-alert
+        title: Dérive des données détectée
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3600
+              to: 0
+            datasourceUid: phishing-postgres
+            model:
+              refId: A
+              format: table
+              rawQuery: true
+              editorMode: code
+              rawSql: >-
+                SELECT CASE WHEN is_drifted THEN 1 ELSE 0 END AS drifted
+                FROM drift WHERE feature = 'dataset'
+                ORDER BY computed_at DESC LIMIT 1
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+        noDataState: OK        # pas encore de calcul : pas d'alerte
+        execErrState: Error
+        for: 0s
+        annotations:
+          summary: Les données de production s'éloignent des données d'entraînement.
+          description: >-
+            Au dernier calcul d'Evidently, la part des features en dérive dépasse
+            monitoring.drift_threshold (config.yaml). Voir le tableau de bord
+            « Phishing Detection : monitoring » et reports/drift_report.html ;
+            un réentraînement est à prévoir (TICKET-77).
+          __dashboardUid__: phishing-monitoring
+          __panelId__: "3"
+        labels:
+          severity: warning
+          project: phishing-detection
